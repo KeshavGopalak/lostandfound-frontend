@@ -19,7 +19,7 @@ function StatCard({ title, value, hint }) {
 
 export default function AdminHome() {
   const navigate = useNavigate();
-  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
   const [reportsCount, setReportsCount] = useState(0);
   const [claimsCount, setClaimsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);

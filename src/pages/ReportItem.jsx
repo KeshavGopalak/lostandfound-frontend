@@ -1,6 +1,6 @@
 const _jsxFileName = "";import { useState } from "react";
 import { motion } from "framer-motion";
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
 import { Upload, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
 
 
 export function ClaimsPage() {
