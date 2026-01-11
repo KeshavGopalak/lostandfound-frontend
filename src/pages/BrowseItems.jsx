@@ -16,9 +16,11 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+
 async function getItems() {
   try {
-    const res = await fetch('http://localhost:5001/users/reports');
+    const res = await fetch(`${backend}/users/reports`);
     if (!res.ok) {
       console.error('Failed to fetch items:', res.status, res.statusText);
       return [];
@@ -150,7 +152,7 @@ export function BrowseItems() {
       return;
     }
     try {
-      const res = await fetch(`http://localhost:5001/users/reports/${reportId}/approve`, {
+      const res = await fetch(`${backend}/users/reports/${reportId}/approve`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -173,7 +175,7 @@ export function BrowseItems() {
 
   function handleSubmitClaim(e) {
     e?.preventDefault?.();
-    fetch('http://localhost:5001/users/claims', {
+    fetch(`${backend}/users/claims`, {
       method: 'POST',
       headers: {  
         'Content-Type': 'application/json',

@@ -1,5 +1,6 @@
 const _jsxFileName = "";import { useState } from "react";
 import { motion } from "framer-motion";
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
 import { Upload, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -102,7 +103,7 @@ export function ReportItem() {
           phonenunmberOfFinder: formData.contactPhone,
         };
 
-        const res = await fetch("http://localhost:5001/users/report", {
+        const res = await fetch(`${backend}/users/report`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

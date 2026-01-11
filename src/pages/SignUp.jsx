@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
  
 export default function SignUp() {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export default function SignUp() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await apiFetch("http://localhost:5001/users/register", {
+      const res = await apiFetch(`${backend}/users/register`, {
         method: "POST",
         body: JSON.stringify({ username, email, password }),
       });

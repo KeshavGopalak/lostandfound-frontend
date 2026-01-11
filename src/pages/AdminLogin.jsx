@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+
 export default function AdminLogin() {
     const navigate = useNavigate();
     const auth = useAuth();
@@ -19,7 +21,7 @@ export default function AdminLogin() {
         e.preventDefault();
         setLoading(true);
         try {
-            const res = await apiFetch("http://localhost:5001/users/adminlogin", {
+            const res = await apiFetch(`${backend}/users/adminlogin`, {
                 method: "POST",
                 body: JSON.stringify({ email, password }),
             });

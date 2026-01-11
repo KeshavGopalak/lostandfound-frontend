@@ -8,9 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
 
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+
 async function getItems() {
   try {
-    const res = await fetch('http://localhost:5001/users/reports');
+    const res = await fetch(`${backend}/users/reports`);
     if (!res.ok) {
       console.error('Failed to fetch items:', res.status, res.statusText);
       return [];
@@ -120,7 +122,7 @@ export function ManageItems() {
       return;
     }
     try {
-      const res = await fetch(`http://localhost:5001/users/reports/${reportId}/approve`, {
+      const res = await fetch(`${backend}/users/reports/${reportId}/approve`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

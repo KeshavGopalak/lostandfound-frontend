@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
+
 
 export function ClaimsPage() {
   const navigate = useNavigate();
@@ -28,7 +30,7 @@ export function ClaimsPage() {
 
   const fetchReports = async () => {
     try {
-      const res = await fetch("http://localhost:5001/users/reports");
+      const res = await fetch(`${backend}/users/reports`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setAvailableItems(data.map((r) => ({ id: r._id, name: r.ItemName || "Untitled" })));
@@ -45,7 +47,7 @@ export function ClaimsPage() {
   const fetchClaims = async () => {
     try {
       setLoadingClaims(true);
-      const res = await fetch("http://localhost:5001/users/getclaims");
+      const res = await fetch(`${backend}/users/getclaims`);
       const data = await res.json();
       if (Array.isArray(data)) {
         const currentName = auth?.user?.username || null;

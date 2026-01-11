@@ -7,6 +7,7 @@ import { Package, Calendar, MapPin } from "lucide-react";
 export default function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -14,7 +15,7 @@ export default function ItemDetails() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    fetch(`http://localhost:5001/users/reports/${id}`)
+    fetch(`${backend}/users/reports/${id}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(`Failed to fetch item: ${res.status}`);
         return res.json();

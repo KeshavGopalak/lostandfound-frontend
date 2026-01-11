@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom";
 
 export function ManageClaims() {
   const navigate = useNavigate();
+  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
   const [formStep, setFormStep] = useState("select");
   const [selectedItem, setSelectedItem] = useState("");
   const [availableItems, setAvailableItems] = useState([]);
@@ -31,7 +32,7 @@ export function ManageClaims() {
 
   const fetchReports = async () => {
     try {
-      const res = await fetch("http://localhost:5001/users/reports");
+      const res = await fetch(`${backend}/users/reports`);
       const data = await res.json();
       if (Array.isArray(data)) {
         setAvailableItems(data.map((r) => ({ id: r._id, name: r.ItemName || "Untitled" })));
@@ -47,7 +48,7 @@ export function ManageClaims() {
       const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
       const headers = { "Content-Type": "application/json" };
       if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch("http://localhost:5001/users/getclaims", { headers });
+      const res = await fetch(`${backend}/users/getclaims`, { headers });
       const text = await res.text();
       let data;
       try {
@@ -145,7 +146,7 @@ export function ManageClaims() {
       const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
       const headers = { "Content-Type": "application/json" };
       if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`http://localhost:5001/users/claims/${claimId}/approve`, {
+      const res = await fetch(`${backend}/users/claims/${claimId}/approve`, {
         method: "POST",
         headers,
       });
@@ -172,7 +173,7 @@ export function ManageClaims() {
       const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
       const headers = { "Content-Type": "application/json" };
       if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`http://localhost:5001/users/claims/${claimId}/reject`, {
+      const res = await fetch(`${backend}/users/claims/${claimId}/reject`, {
         method: "POST",
         headers,
       });

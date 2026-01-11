@@ -19,6 +19,7 @@ function StatCard({ title, value, hint }) {
 
 export default function AdminHome() {
   const navigate = useNavigate();
+  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? process.env.BACKEND ?? 'http://localhost:5001';
   const [reportsCount, setReportsCount] = useState(0);
   const [claimsCount, setClaimsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -26,7 +27,7 @@ export default function AdminHome() {
 
   const fetchStats = async () => {
     try {
-      const resReports = await fetch("http://localhost:5001/users/reports");
+      const resReports = await fetch(`${backend}/users/reports`);
       const reports = await resReports.json();
       if (Array.isArray(reports)) {
         setReportsCount(reports.length);
@@ -34,7 +35,7 @@ export default function AdminHome() {
         setRecentReports(sorted.slice(0, 5));
       }
 
-      const resClaims = await fetch("http://localhost:5001/users/getclaims");
+      const resClaims = await fetch(`${backend}/users/getclaims`);
       const claims = await resClaims.json();
       if (Array.isArray(claims)) {
         setClaimsCount(claims.length);
