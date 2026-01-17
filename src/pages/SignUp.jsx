@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
  
 export default function SignUp() {
   const navigate = useNavigate();

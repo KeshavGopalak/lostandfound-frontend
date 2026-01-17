@@ -7,7 +7,7 @@ import { Package, Calendar, MapPin } from "lucide-react";
 export default function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
+  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

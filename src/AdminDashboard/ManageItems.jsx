@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
 
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ??  'http://localhost:5001';
+const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
 
 async function getItems() {
   try {
