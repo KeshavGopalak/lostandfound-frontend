@@ -59,7 +59,7 @@ export default function AdminNavbar() {
             {auth.isAuthenticated ? (
               <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm">{auth.user?.username || auth.user?.email || 'Me'}</Button>
-                <Button variant="outline" size="sm" onClick={() => { auth.logout(); navigate('/'); }}>Logout</Button>
+                <Button variant="outline" size="sm" onClick={() => { auth.logout(); window.location.href = '/'; }}>Logout</Button>
               </div>
             ) : (
               <>
@@ -108,14 +108,18 @@ export default function AdminNavbar() {
                   </a>
                 ))}
                 <div className="h-px bg-border my-2" />
-                {!auth.isAuthenticated && (
-                  <Button asChild variant="ghost" className="justify-start">
-                    <a href="/signin">Sign in</a>
-                  </Button>
+                {auth.isAuthenticated ? (
+                  <Button variant="outline" onClick={() => { auth.logout(); window.location.href = '/'; }}>Logout</Button>
+                ) : (
+                  <>
+                    <Button asChild variant="ghost" className="justify-start">
+                      <a href="/signin">Sign in</a>
+                    </Button>
+                    <Button asChild variant="default">
+                      <a href="/signup">Get Started</a>
+                    </Button>
+                  </>
                 )}
-                <Button asChild variant="default">
-                  <a href="/signup">Get Started</a>
-                </Button>
               </div>
             </motion.div>
           )}
