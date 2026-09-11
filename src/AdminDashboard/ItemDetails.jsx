@@ -2,12 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Package, Calendar, MapPin } from "lucide-react";
+import { Package, Calendar, MapPin, User, BadgeCheck } from "lucide-react";
 
 export default function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
+  const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,59 +17,78 @@ export default function ItemDetails() {
     setLoading(true);
     fetch(`${backend}/users/reports/${id}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error(`Failed to fetch item: ${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch {
+          throw new Error("The backend returned an invalid response for this item.");
+        }
+        if (!res.ok) throw new Error((data && data.message) || `Failed to fetch item: ${res.status}`);
         setItem(data);
       })
       .catch((err) => setError(err.message || "Failed to load item"))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, backend]);
 
-  if (loading) return <div className="p-8 text-center">Loading...</div>;
-  if (error) return <div className="p-8 text-center text-red-600">{error}</div>;
-  if (!item) return <div className="p-8 text-center">Item not found.</div>;
+  if (loading) return <div className="min-h-screen bg-background pt-28 pb-16 px-6 text-center text-muted-foreground">Loading item details...</div>;
+  if (error) return <div className="min-h-screen bg-background pt-28 pb-16 px-6 text-center text-red-600">{error}</div>;
+  if (!item) return <div className="min-h-screen bg-background pt-28 pb-16 px-6 text-center text-muted-foreground">Item not found.</div>;
 
   return (
-    <div className="min-h-screen bg-background pt-24 pb-16">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{item.ItemName || item.name || 'Untitled'}</h1>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate(-1)}>Back</Button>
+    <div className="min-h-screen bg-background pt-28 pb-16">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold text-foreground">{item.ItemName || item.name || "Untitled item"}</h1>
+            <p className="mt-1 text-muted-foreground">Reported item details</p>
           </div>
+          <Button variant="outline" onClick={() => navigate(-1)}>Back</Button>
         </div>
 
-        <Card className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-1">
+        <Card className="overflow-hidden border-border/80 bg-card/80 p-6 shadow-[0_24px_80px_-30px_rgba(15,23,42,0.55)] backdrop-blur-xl dark:shadow-[0_28px_90px_-20px_rgba(0,0,0,0.65)]">
+          <div className="grid gap-6 md:grid-cols-[320px_minmax(0,1fr)]">
+            <div>
               {item.photo ? (
-                <img src={item.photo} alt={item.ItemName} className="w-full h-48 object-cover rounded" />
+                <img src={item.photo} alt={item.ItemName || "Item photo"} className="h-64 w-full rounded-2xl object-cover" />
               ) : (
-                <div className="h-48 bg-muted flex items-center justify-center rounded">
-                  <Package className="h-12 w-12 text-muted-foreground/60" />
+                <div className="flex h-64 w-full items-center justify-center rounded-2xl bg-secondary text-muted-foreground">
+                  <Package className="h-12 w-12" />
                 </div>
               )}
             </div>
-            <div className="md:col-span-2">
-              <div className="mb-4">
-                <div className="text-sm text-muted-foreground">Description</div>
-                <div className="text-foreground mt-1">{item.description || item.desc || '-'}</div>
+
+            <div className="space-y-5">
+              <div className="flex items-center gap-2">
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${item.approved ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}>
+                  {item.approved ? "Approved" : "Pending review"}
+                </span>
               </div>
 
-              <div className="mb-4">
-                <div className="text-sm text-muted-foreground">Found at</div>
-                <div className="text-foreground mt-1 flex items-center gap-2"><MapPin className="h-4 w-4" />{item.location || item.locationFound || '-'}</div>
+              <div className="space-y-4 rounded-2xl border border-border bg-secondary/60 p-4">
+                <div className="flex items-center gap-3 text-foreground">
+                  <User className="h-4 w-4 text-primary" />
+                  <span>{item.nameOfFinder || item.reportedBy || "Unknown reporter"}</span>
+                </div>
+                <div className="flex items-center gap-3 text-foreground">
+                  <MapPin className="h-4 w-4 text-primary" />
+                  <span>{item.location || item.locationFound || "Unknown location"}</span>
+                </div>
+                <div className="flex items-center gap-3 text-foreground">
+                  <Calendar className="h-4 w-4 text-primary" />
+                  <span>{item.dateFound ? new Date(item.dateFound).toLocaleDateString() : "Unknown date"}</span>
+                </div>
               </div>
 
-              <div className="mb-4">
-                <div className="text-sm text-muted-foreground">Date Found</div>
-                <div className="text-foreground mt-1"><Calendar className="h-4 w-4 inline mr-2" />{item.dateFound ? new Date(item.dateFound).toLocaleDateString() : '-'}</div>
+              <div>
+                <div className="mb-2 text-sm font-medium text-muted-foreground">Description</div>
+                <p className="text-foreground">{item.description || item.desc || "No description provided."}</p>
               </div>
 
-              <div className="mb-2 text-sm text-muted-foreground">Reported by</div>
-              <div className="text-foreground">{item.nameOfFinder || item.reportedBy || 'Unknown'}</div>
+              <div>
+                <div className="mb-2 text-sm font-medium text-muted-foreground">Category</div>
+                <p className="text-foreground">{item.category || "Other"}</p>
+              </div>
             </div>
           </div>
         </Card>

@@ -30,9 +30,8 @@ export default function SignUp() {
 
       if (res.ok) {
         toast({ title: "Account created", description: "You are signed up." });
-        // auto-login if token returned
         if (data.token) {
-          auth.login(data.token);
+          auth.login(data.token, data.user || null);
           navigate("/");
         } else {
           navigate("/signin");

@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
+const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
 
 
 export function ClaimsPage() {
@@ -52,41 +52,38 @@ export function ClaimsPage() {
       if (Array.isArray(data)) {
         const currentName = auth?.user?.username || null;
         const currentEmail = auth?.user?.email || null;
-        // primary filter: exact match on email or name
+        const savedEmail = (() => {
+          try { return localStorage.getItem("lastClaimantEmail") || null; } catch { return null; }
+        })();
+        const savedName = (() => {
+          try { return localStorage.getItem("lastClaimantName") || null; } catch { return null; }
+        })();
+
         let filtered = data.filter((c) => {
-          if (currentEmail && c.claimantEmail === currentEmail) return true;
-          if (currentName && c.claimantName === currentName) return true;
+          const claimantEmail = c.claimantEmail || "";
+          const claimantName = c.claimantName || "";
+          if (currentEmail && claimantEmail.toLowerCase() === currentEmail.toLowerCase()) return true;
+          if (currentName && claimantName.toLowerCase() === currentName.toLowerCase()) return true;
+          if (savedEmail && claimantEmail.toLowerCase() === savedEmail.toLowerCase()) return true;
+          if (savedName && claimantName.toLowerCase() === savedName.toLowerCase()) return true;
           return false;
         });
 
-        // Fallbacks: try localStorage from recent claim action or partial name matches
-        if (filtered.length === 0) {
-          try {
-            const lastEmail = localStorage.getItem("lastClaimantEmail");
-            const lastName = localStorage.getItem("lastClaimantName");
-            const lowerName = currentName ? currentName.toLowerCase() : null;
-            const fallback = data.filter((c) => {
-              if (lastEmail && c.claimantEmail === lastEmail) return true;
-              if (lastName && c.claimantName === lastName) return true;
-              if (lowerName && c.claimantName && c.claimantName.toLowerCase().includes(lowerName)) return true;
-              if (lowerName && c.claimantEmail && c.claimantEmail.toLowerCase().includes(lowerName)) return true;
-              return false;
-            });
-            // merge unique
-            const ids = new Set(filtered.map((f) => f._id));
-            for (const f of fallback) if (!ids.has(f._id)) {
-              filtered.push(f);
-              ids.add(f._id);
-            }
-          } catch (e) {
-            // ignore localStorage errors
-          }
+        if (filtered.length === 0 && currentName) {
+          filtered = data.filter((c) => {
+            const claimantName = c.claimantName || "";
+            const claimantEmail = c.claimantEmail || "";
+            return claimantName.toLowerCase().includes(currentName.toLowerCase()) || claimantEmail.toLowerCase().includes(currentName.toLowerCase());
+          });
         }
 
         setUserClaims(filtered);
+      } else {
+        setUserClaims([]);
       }
     } catch (err) {
       console.error("Failed fetching claims:", err);
+      setUserClaims([]);
     } finally {
       setLoadingClaims(false);
     }
@@ -98,7 +95,7 @@ export function ClaimsPage() {
       setUserClaims([]);
       setLoadingClaims(false);
     }
-  }, [auth?.isAuthenticated]);
+  }, [auth?.isAuthenticated, auth?.user?.email, auth?.user?.username]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -133,26 +130,35 @@ export function ClaimsPage() {
           <p className="text-lg text-muted-foreground">If you've found your lost item in our system, file a claim to verify ownership and arrange pickup.</p>
         </motion.div>
 
-        {formStep === "select" && (
+        {auth.isAuthenticated ? (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-12">
             <h2 className="text-2xl font-semibold text-foreground mb-4">Your Recent Claims</h2>
             {loadingClaims ? (
-              <p className="text-muted-foreground">Loading your claims...</p>
+              <div className="rounded-2xl border border-border bg-card p-6 text-muted-foreground">Loading your claims...</div>
             ) : userClaims.length === 0 ? (
-              <p className="text-muted-foreground">You haven't filed any claims yet.</p>
+              <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center">
+                <p className="text-lg font-medium text-foreground mb-2">No claims yet</p>
+                <p className="text-muted-foreground">You haven't filed any claims yet. Browse items and submit a claim when you find a match.</p>
+              </div>
             ) : (
               <div className="space-y-4">
                 {userClaims.map((c) => (
-                  <Card key={c._id} className="p-4 border border-border">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="text-sm text-muted-foreground">Item</div>
-                        <div className="font-medium text-foreground">{c.reportId?.ItemName || c.reportId?.name || 'Unknown Item'}</div>
-                        <div className="text-sm text-muted-foreground">Claimed on {new Date(c.createdAt).toLocaleDateString()}</div>
+                  <Card key={c._id || c.id} className="p-5 border border-border bg-card/80 shadow-sm">
+                    <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                      <div className="space-y-1">
+                        <div className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Item</div>
+                        <div className="font-semibold text-foreground text-lg">{c.reportId?.ItemName || c.reportId?.name || c.itemName || 'Unknown Item'}</div>
+                        <div className="text-sm text-muted-foreground">Claimed on {new Date(c.createdAt || Date.now()).toLocaleDateString()}</div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">Status</div>
-                        <div className="font-semibold">
+                      <div className="flex items-center gap-3">
+                        <div className="rounded-full border border-border bg-background px-3 py-1 text-sm text-muted-foreground">
+                          {c.claimantEmail || auth.user?.email || 'No email'}
+                        </div>
+                        <div className={`rounded-full px-3 py-1 text-sm font-medium ${
+                          (c.status || 'Pending').toLowerCase() === 'approved' ? 'bg-emerald-500/15 text-emerald-600' :
+                          (c.status || 'Pending').toLowerCase() === 'rejected' ? 'bg-red-500/15 text-red-600' :
+                          'bg-amber-500/15 text-amber-600'}
+                        `}>
                           {c.status || 'Pending'}
                         </div>
                       </div>
@@ -161,6 +167,12 @@ export function ClaimsPage() {
                 ))}
               </div>
             )}
+          </motion.div>
+        ) : (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-12 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+            <h2 className="text-2xl font-semibold text-foreground mb-2">Sign in to view your claims</h2>
+            <p className="text-muted-foreground mb-5">Log in to keep track of your submitted claims and their status.</p>
+            <Button onClick={() => navigate('/signin')}>Go to sign in</Button>
           </motion.div>
         )}
 

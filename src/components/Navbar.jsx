@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Package } from "lucide-react";
 import { Button } from "./ui/button";
 import { ThemeToggle } from "./ThemeToggle";
+import { toast } from "@/hooks/use-toast";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -21,6 +22,16 @@ export function Navbar() {
   const auth = useAuth();
   const navigate = useNavigate();
 
+  const requireAuth = (href, label) => {
+    if (!auth.isAuthenticated) {
+      toast({ title: "Sign in required", description: `You need to be signed in to access ${label}.` });
+      navigate("/signin");
+      return true;
+    }
+    navigate(href);
+    return false;
+  };
+
   return (
     <motion.nav
       initial={{ y: -100 }}
@@ -29,7 +40,7 @@ export function Navbar() {
       className="fixed top-0 left-0 right-0 z-50"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-        <div className="glass-strong rounded-2xl px-6 py-3 flex items-center justify-between">
+        <div className="liquid-glass rounded-[22px] px-5 py-3 md:px-6 flex items-center justify-between">
           {/* Logo */}
           <motion.a
             href="/"
@@ -44,16 +55,25 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <motion.a
-                key={link.name}
-                href={link.href}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                whileHover={{ y: -2 }}
-              >
-                {link.name}
-              </motion.a>
-            ))}
+            {navLinks.map((link) => {
+              const protectedLink = ["Report Item", "My Claims"].includes(link.name);
+              return (
+                <motion.a
+                  key={link.name}
+                  href={link.href}
+                  className="text-sm font-medium text-muted-foreground/80 hover:text-foreground transition-colors"
+                  whileHover={{ y: -2 }}
+                  onClick={(event) => {
+                    if (protectedLink && !auth.isAuthenticated) {
+                      event.preventDefault();
+                      requireAuth(link.href, link.name);
+                    }
+                  }}
+                >
+                  {link.name}
+                </motion.a>
+              );
+            })}
           </div>
 
           {/* Desktop Actions */}
@@ -61,7 +81,9 @@ export function Navbar() {
             <ThemeToggle />
             {auth.isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm">{auth.user?.username || auth.user?.email || 'Me'}</Button>
+                <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>
+                  {auth.profile?.username || auth.user?.username || auth.user?.email || 'Me'}
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => { auth.logout(); navigate('/'); }}>Logout</Button>
               </div>
             ) : (
@@ -100,16 +122,25 @@ export function Navbar() {
               className="glass-strong rounded-2xl mt-2 p-6 md:hidden"
             >
               <div className="flex flex-col gap-4">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.name}
-                    href={link.href}
-                    className="text-base font-medium text-muted-foreground hover:text-foreground transition-colors"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {link.name}
-                  </a>
-                ))}
+                {navLinks.map((link) => {
+                  const protectedLink = ["Report Item", "My Claims"].includes(link.name);
+                  return (
+                    <a
+                      key={link.name}
+                      href={link.href}
+                      className="text-base font-medium text-muted-foreground hover:text-foreground transition-colors"
+                      onClick={(event) => {
+                        setIsOpen(false);
+                        if (protectedLink && !auth.isAuthenticated) {
+                          event.preventDefault();
+                          requireAuth(link.href, link.name);
+                        }
+                      }}
+                    >
+                      {link.name}
+                    </a>
+                  );
+                })}
                 <div className="h-px bg-border my-2" />
                 {!auth.isAuthenticated && (
                   <Button asChild variant="ghost" className="justify-start">

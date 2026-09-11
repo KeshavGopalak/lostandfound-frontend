@@ -1,16 +1,21 @@
-const _jsxFileName = "";import { useState } from "react";
+const _jsxFileName = "";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
-import { Upload, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "@/hooks/use-toast";
+
+const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
 
 
 export function ReportItem() {
   const navigate = useNavigate();
+  const auth = useAuth();
   const [formData, setFormData] = useState({
     itemName: "",
     category: "",
@@ -25,6 +30,13 @@ export function ReportItem() {
 
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    if (!auth.isAuthenticated) {
+      toast({ title: "Sign in required", description: "You need to be signed in before reporting an item." });
+      navigate("/signin");
+    }
+  }, [auth.isAuthenticated, navigate]);
 
   const categories = [
     "Books",
@@ -67,6 +79,11 @@ export function ReportItem() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!auth.isAuthenticated) {
+      toast({ title: "Sign in required", description: "You need to be signed in before reporting an item." });
+      navigate("/signin");
+      return;
+    }
     // client-side validation
     const newErrors = {};
     if (!formData.itemName) newErrors.itemName = "Item name is required";

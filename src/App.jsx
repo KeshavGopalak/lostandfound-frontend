@@ -23,6 +23,7 @@ import { Navbar } from "@/components/Navbar";
 import AdminLogin from "./pages/AdminLogin";
 import AdminHome from "./AdminDashboard/AdminHome";
 import UserAccounts from "./AdminDashboard/UserAccounts";
+import ProfilePage from "./pages/ProfilePage";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const App = () => {
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/browse" element={<BrowseItems />} />
                 <Route path="/claims" element={<ClaimsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/adminlogin" element={<AdminLogin />} />
                 <Route path="/admin" element={<AdminHome />} />
                 <Route path="/admin/claims" element={<ManageClaims />} />

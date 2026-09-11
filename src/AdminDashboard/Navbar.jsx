@@ -26,7 +26,7 @@ export default function AdminNavbar() {
       className="fixed top-0 left-0 right-0 z-50"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-        <div className="glass-strong rounded-2xl px-6 py-3 flex items-center justify-between">
+        <div className="liquid-glass rounded-[22px] px-5 py-3 md:px-6 flex items-center justify-between">
           {/* Logo */}
           <motion.a
             href="/admin"
@@ -58,7 +58,9 @@ export default function AdminNavbar() {
             <ThemeToggle />
             {auth.isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm">{auth.user?.username || auth.user?.email || 'Me'}</Button>
+                <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>
+                  {auth.profile?.username || auth.user?.username || auth.user?.email || 'Me'}
+                </Button>
                 <Button variant="outline" size="sm" onClick={() => { auth.logout(); window.location.href = '/'; }}>Logout</Button>
               </div>
             ) : (

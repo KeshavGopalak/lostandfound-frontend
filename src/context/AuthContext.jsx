@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
     }
   });
 
+  const [profile, setProfile] = useState(() => {
+    try {
+      const stored = localStorage.getItem("userProfile");
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
   const [user, setUser] = useState(() => {
     try {
       const t = localStorage.getItem("token");
@@ -42,19 +51,31 @@ export function AuthProvider({ children }) {
     }
   }, [token]);
 
-  const login = (newToken) => {
+  useEffect(() => {
+    if (profile) {
+      localStorage.setItem("userProfile", JSON.stringify(profile));
+    } else {
+      localStorage.removeItem("userProfile");
+    }
+  }, [profile]);
+
+  const login = (newToken, userProfile = null) => {
     setToken(newToken);
+    if (userProfile) {
+      setProfile(userProfile);
+    }
   };
 
   const logout = () => {
     setToken(null);
+    setProfile(null);
     localStorage.removeItem("adminAuth");
   };
 
   const isAuthenticated = Boolean(token);
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout, isAuthenticated }}>
+    <AuthContext.Provider value={{ token, user, profile, setProfile, login, logout, isAuthenticated }}>
       {children}
     </AuthContext.Provider>
   );

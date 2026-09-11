@@ -30,7 +30,7 @@ export default function SignIn() {
 
       if (res.ok) {
         if (data.token) {
-          auth.login(data.token);
+          auth.login(data.token, data.user || null);
         }
         toast({ title: "Signed in", description: "Welcome back." });
         navigate("/");

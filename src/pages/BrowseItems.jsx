@@ -96,6 +96,7 @@ export function BrowseItems() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const location = useLocation();
 
   // claim modal state
   const [claimOpen, setClaimOpen] = useState(false);
@@ -117,17 +118,18 @@ export function BrowseItems() {
   const adminToken = adminAuth?.token ?? null;
 
 
-  const location = useLocation();
-
   useEffect(() => {
+    let active = true;
+
     async function loadItems() {
       setLoading(true);
       const data = await getItems();
+      if (!active) return;
+
       const normalized = data.map(normalizeItem);
       setItems(normalized);
       setLoading(false);
 
-      // If navigation requested opening a claim modal for a specific item, open it
       const openId = location?.state?.openClaimItemId;
       if (openId) {
         const match = normalized.find((it) => it.id === openId);
@@ -135,16 +137,16 @@ export function BrowseItems() {
           setSelectedItem(match);
           setClaimOpen(true);
         }
-        // clear the navigation state so it doesn't reopen on future navigations
         navigate(location.pathname, { replace: true, state: {} });
       }
-
-      if (isAdmin) {
-        console.log("is admin is true");
-      }
     }
+
     loadItems();
-  }, [isAdmin, location?.state]);
+
+    return () => {
+      active = false;
+    };
+  }, [location?.pathname, location?.state?.openClaimItemId]);
 
   async function toggleApproval(reportId) {
     if (!adminToken) {
@@ -238,7 +240,7 @@ export function BrowseItems() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 pt-28">
       <div className="mb-8">
         <h1 className="text-3xl font-bold mb-2">Browse Lost & Found Items</h1>
         <p className="text-muted-foreground">

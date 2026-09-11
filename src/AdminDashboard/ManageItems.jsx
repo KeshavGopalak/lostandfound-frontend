@@ -8,17 +8,34 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
 
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
+const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+
+function normalizeList(data) {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.items)) return data.items;
+  if (data && Array.isArray(data.data)) return data.data;
+  if (data && typeof data === "object") {
+    const firstArray = Object.values(data).find((value) => Array.isArray(value));
+    if (Array.isArray(firstArray)) return firstArray;
+  }
+  return [];
+}
 
 async function getItems() {
   try {
     const res = await fetch(`${backend}/users/reports`);
+    const text = await res.text();
+    let data = [];
+    try {
+      data = text ? JSON.parse(text) : [];
+    } catch {
+      return [];
+    }
     if (!res.ok) {
       console.error('Failed to fetch items:', res.status, res.statusText);
       return [];
     }
-    const data = await res.json();
-    return data || [];
+    return normalizeList(data);
   } catch (err) {
     console.error('Failed to fetch items from API', err);
     return [];
@@ -106,9 +123,9 @@ export function ManageItems() {
     async function loadItems() {
       setLoading(true);
       const data = await getItems();
-      setItems(data.map(normalizeItem));
+      setItems(Array.isArray(data) ? data.map(normalizeItem) : []);
       setLoading(false);
-       
+
       if (isAdmin) {
         console.log("is admin is true");
       }
@@ -145,21 +162,23 @@ export function ManageItems() {
 
   
 
+  const safeItems = Array.isArray(items) ? items : [];
+
   const categories = useMemo(() => {
-    const cats = new Set(items.map((item) => item.category));
+    const cats = new Set(safeItems.map((item) => item.category));
     return Array.from(cats).sort();
-  }, [items]);
+  }, [safeItems]);
 
   const filteredItems = useMemo(() => {
-    return items.filter((item) => {
+    return safeItems.filter((item) => {
       const matchesSearch =
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.locationFound.toLowerCase().includes(searchQuery.toLowerCase());
+        (item.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.description || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (item.locationFound || "").toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [items, searchQuery, selectedCategory]);
+  }, [safeItems, searchQuery, selectedCategory]);
 
   if (loading) {
     return (

@@ -19,7 +19,7 @@ function StatCard({ title, value, hint }) {
 
 export default function AdminHome() {
   const navigate = useNavigate();
-  const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
+  const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
   const [reportsCount, setReportsCount] = useState(0);
   const [claimsCount, setClaimsCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
@@ -27,21 +27,23 @@ export default function AdminHome() {
 
   const fetchStats = async () => {
     try {
-      const resReports = await fetch(`${backend}/users/reports`);
-      const reports = await resReports.json();
-      if (Array.isArray(reports)) {
-        setReportsCount(reports.length);
-        const sorted = [...reports].sort((a, b) => new Date(b.createdAt || b.dateFound) - new Date(a.createdAt || a.dateFound));
-        setRecentReports(sorted.slice(0, 5));
+      const res = await fetch(`${backend}/users/admin-summary`);
+      const text = await res.text();
+      let data = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error("Backend returned an invalid response. Check if the API server is running.");
       }
 
-      const resClaims = await fetch(`${backend}/users/getclaims`);
-      const claims = await resClaims.json();
-      if (Array.isArray(claims)) {
-        setClaimsCount(claims.length);
-        const pending = claims.filter((c) => ((c.status || "Pending").toLowerCase() === "pending")).length;
-        setPendingCount(pending);
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to fetch admin summary");
       }
+
+      setReportsCount(Number(data.totalReports || 0));
+      setClaimsCount(Number(data.totalClaims || 0));
+      setPendingCount(Number(data.pendingClaims || 0));
+      setRecentReports(Array.isArray(data.recentReports) ? data.recentReports : []);
     } catch (err) {
       console.error("Failed fetching admin stats:", err);
     }
@@ -96,7 +98,7 @@ export default function AdminHome() {
             <div className="flex flex-col gap-3">
               <Button onClick={() => navigate('/admin/items')}>Manage Items</Button>
               <Button variant="secondary" onClick={() => navigate('/claims')}>Review Claims</Button>
-              <Button variant="ghost" onClick={() => navigate('/contact')}>User Accounts</Button>
+              <Button variant="ghost" onClick={() => navigate('/admin/accounts')}>User Accounts</Button>
             </div>
           </Card>
         </div>
