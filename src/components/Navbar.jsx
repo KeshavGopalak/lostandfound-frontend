@@ -1,20 +1,18 @@
 import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Menu, Package, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Package } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 import { Button } from "./ui/button";
 import { ThemeToggle } from "./ThemeToggle";
-import { toast } from "@/hooks/use-toast";
 
 const navLinks = [
   { name: "Home", href: "/" },
-  { name: "Report Item", href: "/report" },
-  { name: "Browse Items", href: "/browse" },
-  { name: "My Claims", href: "/claims" },
-  // { name: "Admin", href: "/admin" },
+  { name: "Browse items", href: "/browse" },
+  { name: "Report a found item", href: "/report", protected: true },
+  { name: "My claims", href: "/claims", protected: true },
   { name: "Contact", href: "/contact" },
-  { name: "Admin Login", href: "/adminlogin" },
+  { name: "Staff access", href: "/adminlogin" },
 ];
 
 export function Navbar() {
@@ -22,139 +20,91 @@ export function Navbar() {
   const auth = useAuth();
   const navigate = useNavigate();
 
-  const requireAuth = (href, label) => {
-    if (!auth.isAuthenticated) {
-      toast({ title: "Sign in required", description: `You need to be signed in to access ${label}.` });
+  const handleProtectedLink = (event, link) => {
+    setIsOpen(false);
+    if (link.protected && !auth.isAuthenticated) {
+      event.preventDefault();
+      toast({
+        title: "Sign in first",
+        description: `Sign in to access ${link.name.toLowerCase()}.`,
+      });
       navigate("/signin");
-      return true;
     }
-    navigate(href);
-    return false;
   };
 
-  return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="fixed top-0 left-0 right-0 z-50"
+  const links = (mobile = false) => navLinks.map((link) => (
+    <NavLink
+      key={link.name}
+      to={link.href}
+      end={link.href === "/"}
+      className={mobile ? undefined : "site-nav__link"}
+      onClick={(event) => handleProtectedLink(event, link)}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-        <div className="liquid-glass rounded-[22px] px-5 py-3 md:px-6 flex items-center justify-between">
-          {/* Logo */}
-          <motion.a
-            href="/"
-            className="flex items-center gap-2"
-            whileHover={{ scale: 1.02 }}
+      {link.name}
+    </NavLink>
+  ));
+
+  return (
+    <nav className="site-nav" aria-label="Main navigation">
+      <div className="site-nav__inner">
+        <Link to="/" className="site-brand" aria-label="Lost and Found home">
+          <span className="site-brand__mark"><Package className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="site-brand__name">Lost &amp; Found</span>
+        </Link>
+
+        <div className="site-nav__links">{links()}</div>
+
+        <div className="site-nav__actions">
+          <ThemeToggle />
+          {auth.isAuthenticated ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/profile")}>
+                {auth.profile?.username || auth.user?.username || auth.user?.email || "My account"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => { auth.logout(); navigate("/"); }}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm"><Link to="/signin">Sign in</Link></Button>
+              <Button asChild size="sm"><Link to="/signup">Create account</Link></Button>
+            </>
+          )}
+        </div>
+
+        <div className="site-nav__mobile-actions">
+          <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={isOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((open) => !open)}
           >
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Package className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold text-foreground">Lost & Found</span>
-          </motion.a>
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+      </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) => {
-              const protectedLink = ["Report Item", "My Claims"].includes(link.name);
-              return (
-                <motion.a
-                  key={link.name}
-                  href={link.href}
-                  className="text-sm font-medium text-muted-foreground/80 hover:text-foreground transition-colors"
-                  whileHover={{ y: -2 }}
-                  onClick={(event) => {
-                    if (protectedLink && !auth.isAuthenticated) {
-                      event.preventDefault();
-                      requireAuth(link.href, link.name);
-                    }
-                  }}
-                >
-                  {link.name}
-                </motion.a>
-              );
-            })}
-          </div>
-
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-3">
-            <ThemeToggle />
+      {isOpen && (
+        <div className="site-nav__mobile-menu">
+          <div className="flex flex-col">{links(true)}</div>
+          <div className="mt-4 flex flex-wrap gap-2">
             {auth.isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>
-                  {auth.profile?.username || auth.user?.username || auth.user?.email || 'Me'}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => { auth.logout(); navigate('/'); }}>Logout</Button>
-              </div>
+              <>
+                <Button variant="outline" onClick={() => { setIsOpen(false); navigate("/profile"); }}>My account</Button>
+                <Button variant="ghost" onClick={() => { auth.logout(); setIsOpen(false); navigate("/"); }}>Sign out</Button>
+              </>
             ) : (
               <>
-                <Button asChild variant="ghost" size="sm">
-                  <a href="/signin">Sign in</a>
-                </Button>
-                <Button asChild variant="default" size="sm">
-                  <a href="/signup">Get Started</a>
-                </Button>
+                <Button asChild variant="outline"><Link to="/signin" onClick={() => setIsOpen(false)}>Sign in</Link></Button>
+                <Button asChild><Link to="/signup" onClick={() => setIsOpen(false)}>Create account</Link></Button>
               </>
             )}
           </div>
-
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-3">
-            <ThemeToggle />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
-          </div>
         </div>
-
-        {/* Mobile Navigation */}
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.2 }}
-              className="glass-strong rounded-2xl mt-2 p-6 md:hidden"
-            >
-              <div className="flex flex-col gap-4">
-                {navLinks.map((link) => {
-                  const protectedLink = ["Report Item", "My Claims"].includes(link.name);
-                  return (
-                    <a
-                      key={link.name}
-                      href={link.href}
-                      className="text-base font-medium text-muted-foreground hover:text-foreground transition-colors"
-                      onClick={(event) => {
-                        setIsOpen(false);
-                        if (protectedLink && !auth.isAuthenticated) {
-                          event.preventDefault();
-                          requireAuth(link.href, link.name);
-                        }
-                      }}
-                    >
-                      {link.name}
-                    </a>
-                  );
-                })}
-                <div className="h-px bg-border my-2" />
-                {!auth.isAuthenticated && (
-                  <Button asChild variant="ghost" className="justify-start">
-                    <a href="/signin">Sign in</a>
-                  </Button>
-                )}
-                <Button asChild variant="default">
-                  <a href="/signup">Get Started</a>
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.nav>
+      )}
+    </nav>
   );
 }

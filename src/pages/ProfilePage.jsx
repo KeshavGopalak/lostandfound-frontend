@@ -8,8 +8,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { Camera, UserCircle2, ShieldCheck, Mail, Phone, BookOpen } from "lucide-react";
+import { getBackendUrl } from "@/lib/backendUrl";
 
-const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+const backend = getBackendUrl();
 
 const defaultProfile = {
   username: "",
@@ -121,9 +122,9 @@ export default function ProfilePage() {
       }
       if (!res.ok) throw new Error(data.message || data.error || "Failed to update profile");
       auth.setProfile?.(profile);
-      toast({ title: "Profile updated", description: "Your details were saved successfully." });
+      toast({ title: "Profile saved", description: "Your details are up to date." });
     } catch (err) {
-      toast({ title: "Update failed", description: String(err.message || err) });
+      toast({ title: "Couldn't save profile", description: String(err.message || err) });
     } finally {
       setIsSaving(false);
     }
@@ -133,22 +134,22 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-background pt-28 pb-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold tracking-tight text-foreground">Profile</h1>
-          <p className="mt-2 text-muted-foreground">Your account details and public identity.</p>
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">Your profile</h1>
+          <p className="mt-2 text-muted-foreground">Update the details the school team can use to reach you.</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <Card className="overflow-hidden border-border/80 bg-card/80 p-6 shadow-[0_24px_80px_-30px_rgba(15,23,42,0.55)] backdrop-blur-xl dark:shadow-[0_28px_90px_-20px_rgba(0,0,0,0.65)]">
+          <Card className="overflow-hidden border-border bg-card p-6">
             <div className="flex flex-col items-center text-center">
               <div className="relative mb-4">
                 {profile.avatar ? (
                   <img src={profile.avatar} alt="Profile" className="h-28 w-28 rounded-full object-cover ring-4 ring-primary/20" />
                 ) : (
-                  <div className="flex h-28 w-28 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-3xl font-bold text-primary-foreground ring-4 ring-primary/20">
+                  <div className="flex h-28 w-28 items-center justify-center rounded-full bg-primary text-3xl font-bold text-primary-foreground ring-4 ring-primary/20">
                     {derivedDisplay.initials}
                   </div>
                 )}
-                <label className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground shadow-lg transition hover:scale-105">
+                <label className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-secondary">
                   <Camera className="h-4 w-4" />
                   <input
                     type="file"
@@ -168,16 +169,16 @@ export default function ProfilePage() {
               </div>
 
               <h2 className="text-2xl font-bold text-foreground">{profile.username || "Your name"}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{profile.email || "No email added"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{profile.email || "No email on file"}</p>
 
-              <div className="mt-5 w-full space-y-3 rounded-2xl border border-border bg-secondary/60 p-4 text-left">
+              <div className="mt-5 w-full space-y-3 rounded-sm border-l-2 border-primary bg-secondary/60 p-4 text-left">
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <Mail className="h-4 w-4 text-primary" />
-                  <span className="text-sm">{profile.email || "No email"}</span>
+                  <span className="text-sm">{profile.email || "No email on file"}</span>
                 </div>
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <Phone className="h-4 w-4 text-primary" />
-                  <span className="text-sm">{profile.phone || "No phone number"}</span>
+                  <span className="text-sm">{profile.phone || "No phone on file"}</span>
                 </div>
                 <div className="flex items-center gap-3 text-muted-foreground">
                   <BookOpen className="h-4 w-4 text-primary" />
@@ -187,14 +188,14 @@ export default function ProfilePage() {
             </div>
           </Card>
 
-          <Card className="border-border/80 bg-card/80 p-6 shadow-[0_24px_80px_-30px_rgba(15,23,42,0.55)] backdrop-blur-xl dark:shadow-[0_28px_90px_-20px_rgba(0,0,0,0.65)]">
+          <Card className="border-border bg-card p-6">
             <div className="mb-6 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <UserCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-xl font-semibold text-foreground">Account details</h3>
-                <p className="text-sm text-muted-foreground">Keep your profile current and easy to recognize.</p>
+                <h3 className="text-xl font-semibold text-foreground">Contact details</h3>
+                <p className="text-sm text-muted-foreground">Make sure these details are current.</p>
               </div>
             </div>
 
@@ -222,10 +223,10 @@ export default function ProfilePage() {
 
             <div className="mt-5 space-y-2">
               <Label htmlFor="bio">Bio</Label>
-              <Textarea id="bio" value={profile.bio} onChange={(e) => handleChange("bio", e.target.value)} rows={4} placeholder="Tell people about yourself..." />
+              <Textarea id="bio" value={profile.bio} onChange={(e) => handleChange("bio", e.target.value)} rows={4} placeholder="A short introduction (optional)" />
             </div>
 
-            <div className="mt-6 rounded-2xl border border-border bg-secondary/60 p-4">
+            <div className="mt-6 rounded-sm border-l-2 border-primary bg-secondary/60 p-4">
               <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
                 <ShieldCheck className="h-4 w-4 text-primary" />
                 Save your changes
@@ -237,7 +238,7 @@ export default function ProfilePage() {
                 onClick={handleSave}
                 disabled={isSaving}
               >
-                {isSaving ? "Saving..." : "Save profile"}
+                {isSaving ? "Saving..." : "Save changes"}
               </Button>
             </div>
           </Card>

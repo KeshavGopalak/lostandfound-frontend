@@ -9,8 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "@/hooks/use-toast";
+import { getBackendUrl } from "@/lib/backendUrl";
 
-const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+const backend = getBackendUrl();
 
 
 export function ReportItem() {
@@ -19,7 +20,7 @@ export function ReportItem() {
   const [formData, setFormData] = useState({
     itemName: "",
     category: "",
-    description: "other",
+    description: "",
     locationFound: "",
     dateFound: "",
     photo: null,
@@ -33,7 +34,7 @@ export function ReportItem() {
 
   useEffect(() => {
     if (!auth.isAuthenticated) {
-      toast({ title: "Sign in required", description: "You need to be signed in before reporting an item." });
+      toast({ title: "Sign in first", description: "Sign in before reporting something you've found." });
       navigate("/signin");
     }
   }, [auth.isAuthenticated, navigate]);
@@ -80,21 +81,21 @@ export function ReportItem() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!auth.isAuthenticated) {
-      toast({ title: "Sign in required", description: "You need to be signed in before reporting an item." });
+      toast({ title: "Sign in first", description: "Sign in before reporting something you've found." });
       navigate("/signin");
       return;
     }
     // client-side validation
     const newErrors = {};
-    if (!formData.itemName) newErrors.itemName = "Item name is required";
-    if (!formData.category) newErrors.category = "Category is required";
-    if (!formData.description) newErrors.description = "Description is required";
-    if (!formData.locationFound) newErrors.locationFound = "Location is required";
-    if (!formData.dateFound) newErrors.dateFound = "Date found is required";
-    if (!formData.photo) newErrors.photo = "Photo is required"; 
-    if (!formData.contactName) newErrors.contactName = "Your name is required";
-    if (!formData.contactEmail) newErrors.contactEmail = "Your email is required";
-    if (!formData.contactPhone) newErrors.contactPhone = "Your phone is required";
+    if (!formData.itemName) newErrors.itemName = "Add an item name.";
+    if (!formData.category) newErrors.category = "Choose a category.";
+    if (!formData.description) newErrors.description = "Add a short description.";
+    if (!formData.locationFound) newErrors.locationFound = "Tell us where you found it.";
+    if (!formData.dateFound) newErrors.dateFound = "Choose the date you found it.";
+    if (!formData.photo) newErrors.photo = "Add a photo.";
+    if (!formData.contactName) newErrors.contactName = "Enter your name.";
+    if (!formData.contactEmail) newErrors.contactEmail = "Enter your email.";
+    if (!formData.contactPhone) newErrors.contactPhone = "Enter your phone number.";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -161,13 +162,13 @@ export function ReportItem() {
               , React.createElement('span', { className: "text-3xl", __self: this, __source: {fileName: _jsxFileName, lineNumber: 88}}, "✓")
             )
           )
-          , React.createElement('h2', { className: "text-3xl font-bold text-foreground mb-2"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 91}}, "Item Reported Successfully!"
+          , React.createElement('h2', { className: "text-3xl font-bold text-foreground mb-2"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 91}}, "Thanks for taking the time to report this."
 
           )
-          , React.createElement('p', { className: "text-muted-foreground mb-6" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 94}}, "Thank you for helping return lost items to our school community."
+          , React.createElement('p', { className: "text-muted-foreground mb-6" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 94}}, "You can check the listings to see whether it appears."
 
           )
-          , React.createElement('p', { className: "text-sm text-muted-foreground" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 97}}, "Redirecting to browse items..."
+          , React.createElement('p', { className: "text-sm text-muted-foreground" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 97}}, "Taking you to the listings..."
 
           )
         )
@@ -184,7 +185,7 @@ export function ReportItem() {
           className: "mb-8 group" ,
           onClick: () => navigate("/"), __self: this, __source: {fileName: _jsxFileName, lineNumber: 109}}
 
-          , React.createElement(ArrowLeft, { className: "h-4 w-4 mr-2 group-hover:-translate-x-1 transition-transform"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 114}} ), "Back to Home"
+          , React.createElement(ArrowLeft, { className: "h-4 w-4 mr-2 group-hover:-translate-x-1 transition-transform"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 114}} ), "Back home"
 
         )
 
@@ -194,10 +195,10 @@ export function ReportItem() {
           animate: { opacity: 1, y: 0 },
           className: "mb-8", __self: this, __source: {fileName: _jsxFileName, lineNumber: 119}}
 
-          , React.createElement('h1', { className: "text-4xl font-bold text-foreground mb-3"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 124}}, "Report a Found Item"
+          , React.createElement('h1', { className: "text-4xl font-bold text-foreground mb-3"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 124}}, "Report a found item"
 
           )
-          , React.createElement('p', { className: "text-lg text-muted-foreground" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 127}}, "Help return lost items to their rightful owners. Please provide as much detail as possible."
+          , React.createElement('p', { className: "text-lg text-muted-foreground" , __self: this, __source: {fileName: _jsxFileName, lineNumber: 127}}, "Tell us what you found, and where and when you found it. Staff check every report before listing it."
 
           )
         )
@@ -212,13 +213,13 @@ export function ReportItem() {
             , React.createElement('form', { onSubmit: handleSubmit, className: "space-y-6", __self: this, __source: {fileName: _jsxFileName, lineNumber: 139}}
               /* Item Information Section */
               , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 141}}
-                , React.createElement('h2', { className: "text-xl font-semibold text-foreground mb-4"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 142}}, "Item Information"
+                , React.createElement('h2', { className: "text-xl font-semibold text-foreground mb-4"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 142}}, "Item details"
 
                 )
                 , React.createElement('div', { className: "space-y-4", __self: this, __source: {fileName: _jsxFileName, lineNumber: 145}}
                   /* Item Name */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 147}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 148}}, "Item Name *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 148}}, "Item name *"
 
                     )
                     , React.createElement(Input, {
@@ -226,7 +227,7 @@ export function ReportItem() {
                       name: "itemName",
                       value: formData.itemName,
                       onChange: handleInputChange,
-                      placeholder: "e.g., Blue backpack, Black wallet"    ,
+                      placeholder: "e.g. Blue backpack, black wallet"    ,
                         required: true,
                       className: "w-full", __self: this, __source: {fileName: _jsxFileName, lineNumber: 151}}
                     )
@@ -256,14 +257,14 @@ export function ReportItem() {
 
                   /* Description */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 183}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 184}}, "Detailed Description *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 184}}, "Description *"
 
                     )
                     , React.createElement(Textarea, {
                       name: "description",
                       value: formData.description,
                       onChange: handleInputChange,
-                      placeholder: "Describe the item in detail: color, brand, condition, any identifying marks, etc."           ,
+                      placeholder: "Give a general description, such as its color or brand. Save private details for the claim."           ,
                       required: true,
                       rows: 4,
                       className: "w-full", __self: this, __source: {fileName: _jsxFileName, lineNumber: 187}}
@@ -273,7 +274,7 @@ export function ReportItem() {
 
                   /* Location Found */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 199}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 200}}, "Location Found *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 200}}, "Where did you find it? *"
 
                     )
                     , React.createElement(Input, {
@@ -281,7 +282,7 @@ export function ReportItem() {
                       name: "locationFound",
                       value: formData.locationFound,
                       onChange: handleInputChange,
-                      placeholder: "e.g., Library, Cafeteria, Hallway near Room 201"      ,
+                      placeholder: "e.g. Library, cafeteria, near Room 201"      ,
                       required: true,
                       className: "w-full", __self: this, __source: {fileName: _jsxFileName, lineNumber: 203}}
                     )
@@ -290,7 +291,7 @@ export function ReportItem() {
 
                   /* Date Found */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 215}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 216}}, "Date Found *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 216}}, "Date found *"
 
                     )
                     , React.createElement(Input, {
@@ -306,7 +307,7 @@ export function ReportItem() {
 
                   /* Photo Upload */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 230}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 231}}, "Item Photo *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 231}}, "Photo *"
 
                     )
                     , React.createElement('div', { className: "border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-colors"       , __self: this, __source: {fileName: _jsxFileName, lineNumber: 234}}
@@ -322,10 +323,10 @@ export function ReportItem() {
                       , React.createElement('label', {
                         htmlFor: "photo-upload",
                         className: "cursor-pointer text-sm text-muted-foreground"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 244}}
-, "Click to upload or drag and drop"
+, "Click to choose a photo"
 
                         , React.createElement('br', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 249}} )
-                        , React.createElement('span', { className: "text-xs", __self: this, __source: {fileName: _jsxFileName, lineNumber: 250}}, "PNG, JPG, GIF up to 10MB"     )
+                        , React.createElement('span', { className: "text-xs", __self: this, __source: {fileName: _jsxFileName, lineNumber: 250}}, "Choose an image file"     )
                       )
                       , formData.photo && (
                         React.createElement('p', { className: "mt-2 text-sm text-green-600"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 253}}, "✓ "
@@ -339,13 +340,13 @@ export function ReportItem() {
 
               /* Contact Information Section */
               , React.createElement('div', { className: "border-t border-border pt-6"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 263}}
-                , React.createElement('h2', { className: "text-xl font-semibold text-foreground mb-4"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 264}}, "Your Contact Information"
+                , React.createElement('h2', { className: "text-xl font-semibold text-foreground mb-4"   , __self: this, __source: {fileName: _jsxFileName, lineNumber: 264}}, "Your contact details"
 
                 )
                 , React.createElement('div', { className: "space-y-4", __self: this, __source: {fileName: _jsxFileName, lineNumber: 267}}
                   /* Contact Name */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 269}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 270}}, "Name *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 270}}, "Your name *"
 
                     )
                     , React.createElement(Input, {
@@ -362,7 +363,7 @@ export function ReportItem() {
 
                   /* Contact Email */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 285}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 286}}, "Email *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 286}}, "Email address *"
 
                     )
                     , React.createElement(Input, {
@@ -370,7 +371,7 @@ export function ReportItem() {
                       name: "contactEmail",
                       value: formData.contactEmail,
                       onChange: handleInputChange,
-                      placeholder: "your.email@school.edu",
+                      placeholder: "you@example.com",
                       required: true,
                       className: "w-full", __self: this, __source: {fileName: _jsxFileName, lineNumber: 289}}
                     )
@@ -379,7 +380,7 @@ export function ReportItem() {
 
                   /* Contact Phone */
                   , React.createElement('div', {__self: this, __source: {fileName: _jsxFileName, lineNumber: 301}}
-                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 302}}, "Phone Number *"
+                    , React.createElement('label', { className: "block text-sm font-medium text-foreground mb-2"    , __self: this, __source: {fileName: _jsxFileName, lineNumber: 302}}, "Phone number *"
 
                     )
                     , React.createElement(Input, {
@@ -403,7 +404,7 @@ export function ReportItem() {
                   variant: "premium",
                   size: "lg",
                   className: "flex-1", __self: this, __source: {fileName: _jsxFileName, lineNumber: 320}}
-, "Report Item"
+, "Send report"
 
                 )
                 , React.createElement(Button, {
@@ -424,10 +425,10 @@ export function ReportItem() {
           initial: { opacity: 0, y: 20 },
           animate: { opacity: 1, y: 0 },
           transition: { delay: 0.2 },
-          className: "mt-8 p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg"       , __self: this, __source: {fileName: _jsxFileName, lineNumber: 342}}
+          className: "mt-8 p-4 bg-secondary border border-border rounded-sm"       , __self: this, __source: {fileName: _jsxFileName, lineNumber: 342}}
 
-          , React.createElement('p', { className: "text-sm text-blue-900 dark:text-blue-100"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 348}}
-            , React.createElement('span', { className: "font-semibold", __self: this, __source: {fileName: _jsxFileName, lineNumber: 349}}, "Note:"), " Your report will be reviewed by school staff before being posted to the browsable list. We appreciate your help in returning lost items to our community!"
+          , React.createElement('p', { className: "text-sm text-foreground"  , __self: this, __source: {fileName: _jsxFileName, lineNumber: 348}}
+            , React.createElement('span', { className: "font-semibold", __self: this, __source: {fileName: _jsxFileName, lineNumber: 349}}, "Before you send:"), " Staff review each report before it appears in the listings."
           )
         )
       )

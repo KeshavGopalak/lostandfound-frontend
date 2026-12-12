@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Index from "./pages/Index";
@@ -24,17 +24,22 @@ import AdminLogin from "./pages/AdminLogin";
 import AdminHome from "./AdminDashboard/AdminHome";
 import UserAccounts from "./AdminDashboard/UserAccounts";
 import ProfilePage from "./pages/ProfilePage";
+import { hasAdminSession } from "./lib/adminFetch";
 
 const queryClient = new QueryClient();
 
+function AdminRoute({ children }) {
+  return hasAdminSession() ? children : <Navigate to="/adminlogin" replace />;
+}
+
 const App = () => {
-  const [isAdmin, setIsAdmin] = useState(() => !!localStorage.getItem("adminAuth"));
+  const [isAdmin, setIsAdmin] = useState(() => hasAdminSession());
 
   useEffect(() => {
-    if (isAdmin) {
-      console.log("is admin is true");
-    }
-  }, [isAdmin]);
+    const syncAdminSession = () => setIsAdmin(hasAdminSession());
+    window.addEventListener("admin-session-change", syncAdminSession);
+    return () => window.removeEventListener("admin-session-change", syncAdminSession);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -54,12 +59,12 @@ const App = () => {
                 <Route path="/browse" element={<BrowseItems />} />
                 <Route path="/claims" element={<ClaimsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/adminlogin" element={<AdminLogin />} />
-                <Route path="/admin" element={<AdminHome />} />
-                <Route path="/admin/claims" element={<ManageClaims />} />
-                <Route path="/admin/items" element={<ManageItems />} />
-                <Route path="/admin/items/:id" element={<ItemDetails />} />
-                <Route path="/admin/accounts" element={<UserAccounts />} />
+                <Route path="/adminlogin" element={isAdmin ? <Navigate to="/admin" replace /> : <AdminLogin />} />
+                <Route path="/admin" element={<AdminRoute><AdminHome /></AdminRoute>} />
+                <Route path="/admin/claims" element={<AdminRoute><ManageClaims /></AdminRoute>} />
+                <Route path="/admin/items" element={<AdminRoute><ManageItems /></AdminRoute>} />
+                <Route path="/admin/items/:id" element={<AdminRoute><ItemDetails /></AdminRoute>} />
+                <Route path="/admin/accounts" element={<AdminRoute><UserAccounts /></AdminRoute>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>

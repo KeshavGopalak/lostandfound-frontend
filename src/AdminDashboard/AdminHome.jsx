@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import adminFetch from "@/lib/adminFetch";
+import { toast } from "@/hooks/use-toast";
+import { getBackendUrl } from "@/lib/backendUrl";
 
 function StatCard({ title, value, hint }) {
   return (
-    <Card className="p-4">
+    <div className="admin-stat">
       <div className="flex items-center justify-between">
         <div>
           <div className="text-sm text-muted-foreground">{title}</div>
@@ -13,21 +15,32 @@ function StatCard({ title, value, hint }) {
           {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
 export default function AdminHome() {
   const navigate = useNavigate();
-  const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
-  const [reportsCount, setReportsCount] = useState(0);
-  const [claimsCount, setClaimsCount] = useState(0);
-  const [pendingCount, setPendingCount] = useState(0);
-  const [recentReports, setRecentReports] = useState([]);
+  const backend = getBackendUrl();
+  const [summary, setSummary] = useState({
+    totalReports: 0,
+    totalClaims: 0,
+    pendingClaims: 0,
+    approvedClaims: 0,
+    rejectedClaims: 0,
+    pendingReports: 0,
+    approvedReports: 0,
+    rejectedReports: 0,
+    totalUsers: 0,
+    newUsersLast30Days: 0,
+    recentReports: [],
+    recentUsers: [],
+    usersByMajor: [],
+  });
 
   const fetchStats = async () => {
     try {
-      const res = await fetch(`${backend}/users/admin-summary`);
+      const res = await adminFetch(`${backend}/users/admin-summary`);
       const text = await res.text();
       let data = {};
       try {
@@ -40,12 +53,14 @@ export default function AdminHome() {
         throw new Error(data.message || "Failed to fetch admin summary");
       }
 
-      setReportsCount(Number(data.totalReports || 0));
-      setClaimsCount(Number(data.totalClaims || 0));
-      setPendingCount(Number(data.pendingClaims || 0));
-      setRecentReports(Array.isArray(data.recentReports) ? data.recentReports : []);
+      setSummary({
+        ...data,
+        recentReports: Array.isArray(data.recentReports) ? data.recentReports : [],
+        recentUsers: Array.isArray(data.recentUsers) ? data.recentUsers : [],
+        usersByMajor: Array.isArray(data.usersByMajor) ? data.usersByMajor : [],
+      });
     } catch (err) {
-      console.error("Failed fetching admin stats:", err);
+      toast({ title: "Couldn't load the dashboard", description: err.message || String(err) });
     }
   };
 
@@ -54,55 +69,105 @@ export default function AdminHome() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background pt-28 pb-12">
+    <main className="admin-page admin-home">
       <div className="mx-auto max-w-6xl px-4">
-        <div className="flex items-center justify-between mb-6">
+        <div className="admin-page__heading">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
-            <p className="text-muted-foreground">Overview of reports, claims, and quick actions.</p>
+            <div className="section-eyebrow">Staff workspace</div>
+            <h1>Property desk</h1>
+            <p>Items handed in, claims to review, and recent activity.</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => { fetchStats(); }}>Refresh</Button>
-            <Button variant="ghost" onClick={() => navigate('/admin/claims')}>Open Claims</Button>
+            <Button variant="ghost" onClick={() => navigate('/admin/claims')}>Review claims</Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <StatCard title="Total Reports" value={reportsCount} hint="Items reported by users" />
-          <StatCard title="Total Claims" value={claimsCount} hint="Claims filed by users" />
-          <StatCard title="Pending Claims" value={pendingCount} hint="Claims awaiting review" />
+        <div className="admin-home__stats">
+          <StatCard title="Member accounts" value={summary.totalUsers} hint="Registered accounts" />
+          <StatCard title="New members" value={summary.newUsersLast30Days} hint="Joined in the last 30 days" />
+          <StatCard title="Reports to review" value={summary.pendingReports} hint="Found-item reports" />
+          <StatCard title="Claims to review" value={summary.pendingClaims} hint="Ownership requests" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="p-4 col-span-2">
-            <h2 className="text-lg font-semibold mb-3">Recent Reports</h2>
-            {recentReports.length === 0 ? (
-              <div className="text-sm text-muted-foreground">No recent reports.</div>
+        <div className="admin-home__content">
+          <section className="admin-home__recent">
+            <h2>Recent reports</h2>
+            {summary.recentReports.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No reports yet.</div>
             ) : (
-              <ul className="space-y-3">
-                {recentReports.map((r) => (
+              <ul>
+                {summary.recentReports.map((r) => (
                   <li key={r._id} className="flex items-center justify-between">
                     <div>
-                      <div className="font-medium text-foreground">{r.ItemName || 'Untitled'}</div>
-                      <div className="text-sm text-muted-foreground">{r.location || 'Unknown location'} • {r.dateFound ? new Date(r.dateFound).toLocaleDateString() : ''}</div>
+                      <div className="font-medium text-foreground">{r.ItemName || 'Name not listed'}</div>
+                      <div className="text-sm text-muted-foreground">{r.location || 'Place not listed'} • {r.dateFound ? new Date(r.dateFound).toLocaleDateString() : ''}</div>
                     </div>
-                    <div className="text-sm text-muted-foreground">{r.nameOfFinder || ''}</div>
+                    <div className="text-sm text-muted-foreground">{r.nameOfFinder || 'Name not listed'}</div>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
+          </section>
 
-          <Card className="p-4">
-            <h2 className="text-lg font-semibold mb-3">Quick Actions</h2>
-            <div className="flex flex-col gap-3">
-              <Button onClick={() => navigate('/admin/items')}>Manage Items</Button>
-              <Button variant="secondary" onClick={() => navigate('/claims')}>Review Claims</Button>
-              <Button variant="ghost" onClick={() => navigate('/admin/accounts')}>User Accounts</Button>
+          <aside className="admin-home__actions">
+            <h2>Quick links</h2>
+            <div>
+              <Button onClick={() => navigate('/admin/items')}>Manage listings</Button>
+              <Button variant="secondary" onClick={() => navigate('/admin/claims')}>Review claims</Button>
+              <Button variant="ghost" onClick={() => navigate('/admin/items')}>Review reports</Button>
+              <Button variant="ghost" onClick={() => navigate('/admin/accounts')}>Accounts</Button>
             </div>
-          </Card>
+          </aside>
+        </div>
+
+        <div className="admin-home__analytics">
+          <section>
+            <h2>Recent members</h2>
+            {summary.recentUsers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No member accounts yet.</p>
+            ) : (
+              <ul>
+                {summary.recentUsers.map((user) => (
+                  <li key={user._id}>
+                    <span className="font-medium">{user.username || "Name not set"}</span>
+                    <span className="text-sm text-muted-foreground">{user.email || "No email listed"}</span>
+                    <span className="text-xs text-muted-foreground">
+                      Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "date not recorded"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h2>Members by major</h2>
+            {summary.usersByMajor.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No major information yet.</p>
+            ) : (
+              <ul>
+                {summary.usersByMajor.map((group) => (
+                  <li key={group._id || "not-listed"}>
+                    <span>{group._id || "Not listed"}</span>
+                    <strong>{group.count}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section>
+            <h2>Review outcomes</h2>
+            <ul>
+              <li><span>Reports approved</span><strong>{summary.approvedReports}</strong></li>
+              <li><span>Reports rejected</span><strong>{summary.rejectedReports}</strong></li>
+              <li><span>Claims approved</span><strong>{summary.approvedClaims}</strong></li>
+              <li><span>Claims rejected</span><strong>{summary.rejectedClaims}</strong></li>
+            </ul>
+          </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

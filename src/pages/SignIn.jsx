@@ -7,7 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-const backend = import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ;
+import { getBackendUrl } from "@/lib/backendUrl";
+
+const backend = getBackendUrl();
  
 
 export default function SignIn() {
@@ -32,33 +34,33 @@ export default function SignIn() {
         if (data.token) {
           auth.login(data.token, data.user || null);
         }
-        toast({ title: "Signed in", description: "Welcome back." });
+        toast({ title: "Signed in", description: "You're all set." });
         navigate("/");
       } else {
-        const msg = data?.message || data?.error || res.statusText || "Login failed";
-        toast({ title: "Login error", description: String(msg) });
+        const msg = data?.message || data?.error || res.statusText || "Check your email and password, then try again.";
+        toast({ title: "Couldn't sign in", description: String(msg) });
       }
     } catch (err) {
-      toast({ title: "Network error", description: String(err) });
+      toast({ title: "Couldn't reach the sign-in service", description: "Check your connection and try again." });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen from-gray-50 to-white dark:from-slate-900 dark:via-black dark:to-slate-800">
+    <div className="min-h-screen bg-background">
       <div className="pt-28 pb-12 flex items-start">
         <div className="mx-auto w-full max-w-md px-4 py-12">
-          <Card className="p-6 shadow-lg transform transition-all duration-300 hover:shadow-xl hover:-translate-y-1 dark:bg-slate-900 dark:shadow-xl">
+          <Card className="p-7">
             <h2 className="text-2xl font-extrabold text-foreground mb-2">Sign in</h2>
-            <p className="text-sm text-muted-foreground mb-6">Welcome back — sign in to your account</p>
+            <p className="text-sm text-muted-foreground mb-6">Use your email and password to continue.</p>
 
             {auth.isAuthenticated && (
               <div className="mb-4 p-3 border rounded">
                 <div className="text-sm">Signed in as <strong>{auth.user?.username || auth.user?.email || 'You'}</strong></div>
                 <div className="mt-2 flex gap-2">
-                  <Button variant="ghost" onClick={() => auth.logout()}>Logout</Button>
-                  <Button variant="outline" onClick={() => { localStorage.removeItem('token'); window.location.reload(); }}>Clear token</Button>
+                  <Button variant="ghost" onClick={() => auth.logout()}>Sign out</Button>
+                  <Button variant="outline" onClick={() => { localStorage.removeItem('token'); window.location.reload(); }}>Clear saved sign-in</Button>
                 </div>
               </div>
             )}
@@ -74,8 +76,8 @@ export default function SignIn() {
                 <Input className="transition-shadow duration-200 focus:shadow-md text-foreground placeholder:text-muted-foreground dark:placeholder:text-muted-foreground" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <Button type="submit" variant="primary" disabled={loading} className="transform transition-transform duration-150 hover:scale-105">Sign in</Button>
+              <div className="flex flex-col items-stretch gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                <Button type="submit" variant="primary" disabled={loading}>Sign in</Button>
                 <Button asChild variant="ghost"><a href="/signup">Create account</a></Button>
               </div>
             </form>

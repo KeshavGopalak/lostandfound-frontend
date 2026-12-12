@@ -1,33 +1,19 @@
 import { Moon, Sun } from "lucide-react";
-import { motion } from "framer-motion";
 import { useTheme } from "./ThemeProvider";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-
-  const toggleTheme = () => {
-    setTheme(resolvedTheme === "dark" ? "light" : "dark");
-  };
+  const isDark = resolvedTheme === "dark";
 
   return (
-    <motion.button
-      onClick={toggleTheme}
-      className="relative h-10 w-10 rounded-xl bg-secondary hover:bg-secondary/80 flex items-center justify-center transition-colors"
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      aria-label="Toggle theme"
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className="flex h-10 w-10 items-center justify-center border border-border bg-transparent text-foreground transition-colors hover:bg-secondary"
+      aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
+      aria-pressed={isDark}
     >
-      <motion.div
-        initial={false}
-        animate={{ rotate: resolvedTheme === "dark" ? 180 : 0 }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-      >
-        {resolvedTheme === "dark" ? (
-          <Moon className="h-5 w-5 text-foreground" />
-        ) : (
-          <Sun className="h-5 w-5 text-foreground" />
-        )}
-      </motion.div>
-    </motion.button>
+      {isDark ? <Moon className="h-4 w-4" aria-hidden="true" /> : <Sun className="h-4 w-4" aria-hidden="true" />}
+    </button>
   );
 }

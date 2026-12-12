@@ -3,7 +3,7 @@ const _jsxFileName = "";import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef(({ className, ...props }, ref) => (
-  React.createElement('div', { ref: ref, className: cn("rounded-lg border bg-card text-card-foreground shadow-sm", className), ...props, __self: this, __source: {fileName: _jsxFileName, lineNumber: 6}} )
+  React.createElement('div', { ref: ref, className: cn("rounded-sm border bg-card text-card-foreground", className), ...props, __self: this, __source: {fileName: _jsxFileName, lineNumber: 6}} )
 ));
 Card.displayName = "Card";
 

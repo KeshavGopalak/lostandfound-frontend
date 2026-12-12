@@ -1,132 +1,76 @@
 import { useState } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Package } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LogOut, Menu, Package, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navLinks = [
-  { name: "Home", href: "/admin" },
-  { name: "Manage Items", href: "/admin/items" },
-  { name: "Review Claims", href: "/admin/claims" },
-  { name: "User Accounts", href: "/admin/accounts" },
+  { name: "Overview", href: "/admin" },
+  { name: "Items", href: "/admin/items" },
+  { name: "Claims", href: "/admin/claims" },
+  { name: "Accounts", href: "/admin/accounts" },
 ];
 
 export default function AdminNavbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const auth = useAuth();
-  const navigate = useNavigate();
+  const signOut = () => {
+    localStorage.removeItem("adminAuth");
+    window.location.replace("/adminlogin");
+  };
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="fixed top-0 left-0 right-0 z-50"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-        <div className="liquid-glass rounded-[22px] px-5 py-3 md:px-6 flex items-center justify-between">
-          {/* Logo */}
-          <motion.a
-            href="/admin"
-            className="flex items-center gap-2"
-            whileHover={{ scale: 1.02 }}
-          >
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center">
-              <Package className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-bold text-foreground">Lost & Found</span>
-          </motion.a>
+    <nav className="site-nav" aria-label="Staff navigation">
+      <div className="site-nav__inner">
+        <Link to="/admin" className="site-brand" aria-label="Lost and Found staff home">
+          <span className="site-brand__mark"><Package className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="site-brand__name">Property desk</span>
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-8">
+        <div className="site-nav__links">
+          {navLinks.map((link) => (
+            <Link key={link.name} to={link.href} className="site-nav__link">{link.name}</Link>
+          ))}
+        </div>
+
+        <div className="site-nav__actions">
+          <ThemeToggle />
+          <Button asChild variant="ghost" size="sm"><Link to="/">Public site</Link></Button>
+          <Button variant="outline" size="sm" onClick={signOut}>
+            <LogOut className="mr-2 h-4 w-4" />Sign out
+          </Button>
+        </div>
+
+        <div className="site-nav__mobile-actions">
+          <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={isOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((open) => !open)}
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+        </div>
+      </div>
+
+      {isOpen && (
+        <div className="site-nav__mobile-menu">
+          <div className="flex flex-col">
             {navLinks.map((link) => (
-              <motion.a
-                key={link.name}
-                href={link.href}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-                whileHover={{ y: -2 }}
-              >
-                {link.name}
-              </motion.a>
+              <Link key={link.name} to={link.href} onClick={() => setIsOpen(false)}>{link.name}</Link>
             ))}
           </div>
-
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-3">
-            <ThemeToggle />
-            {auth.isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => navigate('/profile')}>
-                  {auth.profile?.username || auth.user?.username || auth.user?.email || 'Me'}
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => { auth.logout(); window.location.href = '/'; }}>Logout</Button>
-              </div>
-            ) : (
-              <>
-                <Button asChild variant="ghost" size="sm">
-                  <a href="/signin">Sign in</a>
-                </Button>
-                <Button asChild variant="default" size="sm">
-                  <a href="/signup">Get Started</a>
-                </Button>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <div className="flex md:hidden items-center gap-3">
-            <ThemeToggle />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <div className="mt-4 flex gap-2">
+            <Button asChild variant="ghost">
+              <Link to="/" onClick={() => setIsOpen(false)}>Public site</Link>
+            </Button>
+            <Button variant="outline" onClick={signOut}>
+              <LogOut className="mr-2 h-4 w-4" />Sign out
             </Button>
           </div>
         </div>
-
-        {/* Mobile Navigation */}
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.2 }}
-              className="glass-strong rounded-2xl mt-2 p-6 md:hidden"
-            >
-              <div className="flex flex-col gap-4">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.name}
-                    href={link.href}
-                    className="text-base font-medium text-muted-foreground hover:text-foreground transition-colors"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {link.name}
-                  </a>
-                ))}
-                <div className="h-px bg-border my-2" />
-                {auth.isAuthenticated ? (
-                  <Button variant="outline" onClick={() => { auth.logout(); window.location.href = '/'; }}>Logout</Button>
-                ) : (
-                  <>
-                    <Button asChild variant="ghost" className="justify-start">
-                      <a href="/signin">Sign in</a>
-                    </Button>
-                    <Button asChild variant="default">
-                      <a href="/signup">Get Started</a>
-                    </Button>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.nav>
+      )}
+    </nav>
   );
 }

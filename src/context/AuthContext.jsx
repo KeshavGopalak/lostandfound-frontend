@@ -60,6 +60,8 @@ export function AuthProvider({ children }) {
   }, [profile]);
 
   const login = (newToken, userProfile = null) => {
+    localStorage.removeItem("adminAuth");
+    window.dispatchEvent(new Event("admin-session-change"));
     setToken(newToken);
     if (userProfile) {
       setProfile(userProfile);
@@ -69,7 +71,6 @@ export function AuthProvider({ children }) {
   const logout = () => {
     setToken(null);
     setProfile(null);
-    localStorage.removeItem("adminAuth");
   };
 
   const isAuthenticated = Boolean(token);

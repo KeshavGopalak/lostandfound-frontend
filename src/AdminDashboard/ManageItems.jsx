@@ -1,14 +1,13 @@
 import { useState, useMemo, useEffect } from "react";
-import { motion } from "framer-motion";
 import { Search, Filter, Package, Calendar, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { toast } from "@/hooks/use-toast";
+import adminFetch from "@/lib/adminFetch";
+import { getBackendUrl } from "@/lib/backendUrl";
 
-
-const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+const backend = getBackendUrl();
 
 function normalizeList(data) {
   if (Array.isArray(data)) return data;
@@ -20,47 +19,6 @@ function normalizeList(data) {
   }
   return [];
 }
-
-async function getItems() {
-  try {
-    const res = await fetch(`${backend}/users/reports`);
-    const text = await res.text();
-    let data = [];
-    try {
-      data = text ? JSON.parse(text) : [];
-    } catch {
-      return [];
-    }
-    if (!res.ok) {
-      console.error('Failed to fetch items:', res.status, res.statusText);
-      return [];
-    }
-    return normalizeList(data);
-  } catch (err) {
-    console.error('Failed to fetch items from API', err);
-    return [];
-  }
-}
-
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.3 },
-  },
-};
 
 function normalizeCategory(raw) {
   if (!raw) return "other";
@@ -84,19 +42,9 @@ function normalizeItem(raw) {
     locationFound: raw.locationFound ?? raw.location ?? "",
     dateFound: raw.dateFound ?? raw.date ?? new Date().toISOString(),
     photo: raw.photo ?? raw.image ?? null,
-    status: raw.approved ? "approved" : "pending",
-    reportedBy: raw.nameOfFinder ?? raw.reportedBy ?? "Unknown",
+    status: String(raw.reviewStatus || (raw.approved ? "Approved" : "Pending")).toLowerCase(),
+    reportedBy: raw.nameOfFinder ?? raw.reportedBy ?? "Name not listed",
   };
-}
-
-function getCategoryIcon(category) {
-  return <Package className="h-5 w-5 inline mr-2" />;
-}
-
-function getStatusColor(status) {
-  if (status === "approved") return "bg-green-500/20 text-green-500 border-green-500/50";
-  if (status === "pending") return "bg-yellow-500/20 text-yellow-500 border-yellow-500/50";
-  return "bg-gray-500/20 text-gray-500 border-gray-500/50";
 }
 
 export function ManageItems() {
@@ -106,57 +54,42 @@ export function ManageItems() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  const [isAdmin, setIsAdmin] = useState(() => !!localStorage.getItem("adminAuth"));
-  
-  // read admin token (adminAuth persisted by AdminLogin)
-  const adminAuth = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("adminAuth") || "null");
-    } catch (e) {
-      return null;
-    }
-  })();
-  const adminToken = adminAuth?.token ?? null;
-
-
   useEffect(() => {
+    let active = true;
     async function loadItems() {
-      setLoading(true);
-      const data = await getItems();
-      setItems(Array.isArray(data) ? data.map(normalizeItem) : []);
-      setLoading(false);
-
-      if (isAdmin) {
-        console.log("is admin is true");
+      try {
+        const res = await adminFetch(`${backend}/users/admin/reports`);
+        const text = await res.text();
+        const data = text ? JSON.parse(text) : [];
+        if (!res.ok) throw new Error(data.message || "Couldn't load reports.");
+        if (active) setItems(normalizeList(data).map(normalizeItem));
+      } catch (err) {
+        if (active) {
+          toast({ title: "Couldn't load reports", description: err.message || String(err) });
+          setItems([]);
+        }
+      } finally {
+        if (active) setLoading(false);
       }
     }
     loadItems();
-  }, [isAdmin]);
+    return () => { active = false; };
+  }, []);
 
-  async function toggleApproval(reportId) {
-    if (!adminToken) {
-      alert("Admin token not found. Please sign in as admin.");
-      return;
-    }
+  async function reviewItem(reportId, status) {
     try {
-      const res = await fetch(`${backend}/users/reports/${reportId}/approve`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${adminToken}`,
-        },
+      const res = await adminFetch(`${backend}/users/admin/reports/${reportId}/review`, {
+        method: "PUT",
+        body: JSON.stringify({ status }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || res.statusText || "Failed to toggle approval");
+        throw new Error(data.message || res.statusText || "Couldn't update this report.");
       }
-      // optimistic UI update
-      setItems((prev) =>
-        prev.map((it) => (it.id === reportId ? { ...it, status: it.status === "approved" ? "pending" : "approved" } : it))
-      );
+      setItems((prev) => prev.map((item) => item.id === reportId ? { ...item, status: status.toLowerCase() } : item));
+      toast({ title: `Report ${status.toLowerCase()}`, description: data.message });
     } catch (err) {
-      console.error("Toggle approval error", err);
-      alert(err.message || "Failed to toggle approval");
+      toast({ title: "Couldn't update report", description: err.message || String(err) });
     }
   }
 
@@ -182,154 +115,100 @@ export function ManageItems() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center py-16">
-          <Package className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4 animate-pulse" />
-          <p className="text-muted-foreground">Loading items...</p>
+      <main className="catalog-page">
+        <div className="catalog-page__loading">
+          <Package className="h-8 w-8 text-primary" aria-hidden="true" />
+          <p className="text-muted-foreground">Loading listings...</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Browse Lost & Found Items</h1>
-        <p className="text-muted-foreground">
-          Search through reported items to find what you're looking for
-        </p>
-      </div>
-
-      <div className="mb-6 space-y-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search by name, description, or location..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-4 py-2 border border-input bg-background rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="all">All Categories</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+    <main className="catalog-page">
+      <header className="catalog-page__heading">
+        <div>
+          <div className="section-eyebrow">Staff register</div>
+          <h1>Manage listings</h1>
+          <p>Check each report and approve the listings that are ready to share.</p>
         </div>
+        <span className="catalog-page__count">{filteredItems.length} {filteredItems.length === 1 ? "listing" : "listings"}</span>
+      </header>
+
+      <div className="catalog-filter">
+        <div className="catalog-filter__search">
+          <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="text"
+            aria-label="Search listings"
+            placeholder="Search by name, description, or place"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <label className="catalog-filter__category">
+          <Filter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <span className="sr-only">Filter by category</span>
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by category"
+            className="border border-input bg-background text-sm"
+          >
+            <option value="all">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat.charAt(0).toUpperCase() + cat.slice(1)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {filteredItems.length > 0 ? (
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
+        <div className="catalog-list">
           {filteredItems.map((item) => (
-            <motion.div key={item.id} variants={itemVariants}>
-              <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300 flex flex-col h-full">
+            <article key={item.id} className="catalog-item">
+              <div className="catalog-item__photo">
                 {item.photo ? (
-                  <div className="relative h-48 bg-muted overflow-hidden">
-                    <img
-                      src={item.photo}
-                      alt={item.name}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
+                  <img src={item.photo} alt={item.name} />
                 ) : (
-                  <div className="relative h-48 bg-muted flex items-center justify-center">
-                    <Package className="h-16 w-16 text-muted-foreground/50" />
-                  </div>
+                  <Package className="h-7 w-7 text-muted-foreground" aria-hidden="true" />
                 )}
-                <div className="p-5 flex-grow flex flex-col">
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div>
-                      <h3 className="text-lg font-semibold text-foreground">
-                        {getCategoryIcon(item.category)}
-                        {item.name}
-                      </h3>
-                      <Badge variant="outline" className="mt-1">
-                        {item.category}
-                      </Badge>
-                    </div>
-                    <Badge className={getStatusColor(item.status)}>
-                      {item.status === "approved"
-                        ? "Available"
-                        : item.status === "pending"
-                        ? "Pending"
-                        : "Claimed"}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-4 flex-grow">
-                    {item.description}
-                  </p>
-                  <div className="space-y-2 text-sm text-muted-foreground border-t border-border pt-4 mb-4">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4" />
-                      <span>{item.locationFound}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4" />
-                      <span>{new Date(item.dateFound).toLocaleDateString()}</span>
-                    </div>
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">
-                        Reported by: {item.reportedBy}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  {isAdmin && (
-                    <>
-                      <Button
-                        variant={item.status === "approved" ? "destructive" : "outline"}
-                        className="w-full mt-2"
-                        onClick={() => toggleApproval(item.id)}
-                      >
-                        {item.status === "approved" ? "Approved" : "Not Approved"}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="w-full mt-2"
-                        onClick={() => navigate(`/admin/items/${item.id}`)}
-                      >
-                        View Details
-                      </Button>
-                    </>
-                  )}
+              </div>
+              <div className="catalog-item__main">
+                <div className="catalog-item__meta">
+                  <span>{item.category}</span>
+                  <span className={`catalog-item__status ${item.status}`}>{item.status}</span>
                 </div>
-              </Card>
-            </motion.div>
+                <h2>{item.name || "Name not listed"}</h2>
+                <p>{item.description || "No description added."}</p>
+              </div>
+              <div className="catalog-item__details">
+                <span><MapPin className="h-4 w-4" aria-hidden="true" />{item.locationFound || "Place not listed"}</span>
+                <span><Calendar className="h-4 w-4" aria-hidden="true" />{new Date(item.dateFound).toLocaleDateString()}</span>
+                <small>Reported by {item.reportedBy}</small>
+              </div>
+              <div className="catalog-item__actions">
+                {item.status !== "approved" && (
+                  <Button variant="outline" onClick={() => reviewItem(item.id, "Approved")}>Approve</Button>
+                )}
+                {item.status !== "rejected" && (
+                  <Button variant="destructive" onClick={() => reviewItem(item.id, "Rejected")}>Deny</Button>
+                )}
+                <Button variant="ghost" onClick={() => navigate(`/admin/items/${item.id}`)}>Open record</Button>
+              </div>
+            </article>
           ))}
-        </motion.div>
+        </div>
       ) : (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-center py-16"
-        >
-          <Package className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-foreground mb-2">No items found</h3>
-          <p className="text-muted-foreground max-w-md mx-auto">
-            Try adjusting your search criteria or filters. If an item you're looking for isn't
-            listed, contact the school office.
-          </p>
-        </motion.div>
+        <div className="catalog-empty">
+          <Package className="h-7 w-7 text-primary" aria-hidden="true" />
+          <h2>No listings to show</h2>
+          <p>Try another search or category.</p>
+        </div>
       )}
-      
-    </div>
+    </main>
   );
 }
 

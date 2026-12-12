@@ -3,15 +3,14 @@ import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle, Clock, AlertCircle, ChevronLeft, ChevronRight, PencilLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useNavigate } from "react-router-dom";
+import adminFetch from "@/lib/adminFetch";
+import { getBackendUrl } from "@/lib/backendUrl";
 
 export function ManageClaims() {
-  const navigate = useNavigate();
-  const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+  const backend = getBackendUrl();
   const [claims, setClaims] = useState([]);
   const [claimsLoading, setClaimsLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -19,15 +18,10 @@ export function ManageClaims() {
   const [editForm, setEditForm] = useState({ claimantName: "", claimantEmail: "", claimMessage: "", adminNotes: "", status: "Pending" });
   const pageSize = 5;
 
-  const isAdmin = Boolean(localStorage.getItem("adminAuth"));
-
   const fetchClaims = async () => {
     setClaimsLoading(true);
     try {
-      const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
-      const headers = { "Content-Type": "application/json" };
-      if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`${backend}/users/getclaims`, { headers });
+      const res = await adminFetch(`${backend}/users/getclaims`);
       const text = await res.text();
       let data = [];
       try {
@@ -35,15 +29,15 @@ export function ManageClaims() {
       } catch {
         data = [];
       }
-      if (!res.ok) throw new Error((data && data.message) || "Failed to load claims");
+      if (!res.ok) throw new Error((data && data.message) || "Couldn't load claims.");
 
       const claimsArray = Array.isArray(data) ? data : (data && Array.isArray(data.claims) ? data.claims : []);
       const normalized = claimsArray.map((c) => ({
         id: c._id,
-        itemName: c.reportId?.ItemName || c.itemName || c.ItemName || "Unknown Item",
-        claimantName: c.claimantName || "Unnamed claimant",
-        claimantEmail: c.claimantEmail || "No email",
-        claimMessage: c.claimMessage || "No message provided",
+        itemName: c.reportId?.ItemName || c.itemName || c.ItemName || "Name not listed",
+        claimantName: c.claimantName || "Name not provided",
+        claimantEmail: c.claimantEmail || "No email on file",
+        claimMessage: c.claimMessage || "No note added",
         adminNotes: c.adminNotes || "",
         status: (c.status || "Pending").toLowerCase(),
         claimedDate: c.createdAt || c.updatedAt || new Date().toISOString(),
@@ -52,7 +46,7 @@ export function ManageClaims() {
       setPage(1);
     } catch (err) {
       console.error("Failed fetching claims:", err);
-      toast({ title: "Failed to load claims", description: err.message || String(err) });
+      toast({ title: "Couldn't load claims", description: err.message || String(err) });
       setClaims([]);
     } finally {
       setClaimsLoading(false);
@@ -60,8 +54,8 @@ export function ManageClaims() {
   };
 
   useEffect(() => {
-    if (isAdmin) fetchClaims();
-  }, [isAdmin]);
+    fetchClaims();
+  }, []);
 
   const safeClaims = Array.isArray(claims) ? claims : [];
   const totalPages = Math.max(1, Math.ceil(safeClaims.length / pageSize));
@@ -98,31 +92,25 @@ export function ManageClaims() {
 
   const approveClaim = async (claimId) => {
     try {
-      const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
-      const headers = { "Content-Type": "application/json" };
-      if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`${backend}/users/claims/${claimId}/approve`, { method: "POST", headers });
+      const res = await adminFetch(`${backend}/users/claims/${claimId}/approve`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "Failed to approve claim");
+      if (!res.ok) throw new Error(data.message || "Couldn't approve this claim.");
       setClaims((prev) => prev.map((claim) => claim.id === claimId ? { ...claim, status: data.claim?.status ? data.claim.status.toLowerCase() : "approved" } : claim));
-      toast({ title: "Claim updated", description: data.message || "Claim approved" });
+      toast({ title: "Claim approved", description: data.message || "The claim status is now approved." });
     } catch (err) {
-      toast({ title: "Failed to update claim", description: err.message || String(err) });
+      toast({ title: "Couldn't approve claim", description: err.message || String(err) });
     }
   };
 
   const rejectClaim = async (claimId) => {
     try {
-      const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
-      const headers = { "Content-Type": "application/json" };
-      if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`${backend}/users/claims/${claimId}/reject`, { method: "POST", headers });
+      const res = await adminFetch(`${backend}/users/claims/${claimId}/reject`, { method: "POST" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "Failed to reject claim");
+      if (!res.ok) throw new Error(data.message || "Couldn't reject this claim.");
       setClaims((prev) => prev.map((claim) => claim.id === claimId ? { ...claim, status: (data.claim?.status || "rejected").toLowerCase() } : claim));
-      toast({ title: "Claim rejected", description: data.message || "Claim marked as rejected" });
+      toast({ title: "Claim rejected", description: data.message || "The claim status is now rejected." });
     } catch (err) {
-      toast({ title: "Failed to reject claim", description: err.message || String(err) });
+      toast({ title: "Couldn't reject claim", description: err.message || String(err) });
     }
   };
 
@@ -140,12 +128,8 @@ export function ManageClaims() {
   const saveClaimEdit = async () => {
     if (!editClaim) return;
     try {
-      const adminAuth = JSON.parse(localStorage.getItem("adminAuth") || "null");
-      const headers = { "Content-Type": "application/json" };
-      if (adminAuth?.token) headers.Authorization = `Bearer ${adminAuth.token}`;
-      const res = await fetch(`${backend}/users/claims/${editClaim.id}`, {
+      const res = await adminFetch(`${backend}/users/claims/${editClaim.id}`, {
         method: "PUT",
-        headers,
         body: JSON.stringify({
           claimantName: editForm.claimantName,
           claimantEmail: editForm.claimantEmail,
@@ -155,12 +139,12 @@ export function ManageClaims() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to update claim");
+      if (!res.ok) throw new Error(data.message || "Couldn't update this claim.");
       setClaims((prev) => prev.map((claim) => claim.id === editClaim.id ? { ...claim, ...data.claim, status: (data.claim?.status || claim.status).toLowerCase() } : claim));
       setEditClaim(null);
-      toast({ title: "Claim updated", description: "The review details were saved." });
+      toast({ title: "Claim saved", description: "The review details are up to date." });
     } catch (err) {
-      toast({ title: "Update failed", description: String(err.message || err) });
+      toast({ title: "Couldn't save claim", description: String(err.message || err) });
     }
   };
 
@@ -168,19 +152,19 @@ export function ManageClaims() {
     <div className="min-h-screen bg-background pt-28 pb-16">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-3">Review Claims</h1>
-          <p className="text-muted-foreground">Manage and review claims submitted by users for lost items.</p>
+          <h1 className="text-4xl font-bold text-foreground mb-3">Review claims</h1>
+          <p className="text-muted-foreground">Check each claim and update its status.</p>
         </motion.div>
 
         {claimsLoading ? (
-          <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground">Loading claims...</div>
+          <div className="border border-border bg-card p-8 text-center text-muted-foreground">Loading claims...</div>
         ) : safeClaims.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-muted-foreground">No claims found.</div>
+          <div className="border border-dashed border-border bg-card p-8 text-center text-muted-foreground">No claims to review.</div>
         ) : (
           <>
-            <div className="space-y-4 mb-6">
+            <div className="review-claim-list mb-6">
               {paginatedClaims.map((claim) => (
-                <Card key={claim.id} className="border-border/80 bg-card/80 p-5 shadow-sm">
+                <article key={claim.id} className="review-claim">
                   <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                     <div className="flex items-start gap-3">
                       {getStatusIcon(claim.status)}
@@ -189,12 +173,12 @@ export function ManageClaims() {
                         <p className="text-sm text-muted-foreground">By {claim.claimantName} • {claim.claimantEmail}</p>
                         <p className="mt-2 text-sm text-muted-foreground">{claim.claimMessage}</p>
                         {claim.adminNotes && <p className="mt-2 text-sm text-primary">Note: {claim.adminNotes}</p>}
-                        <p className="mt-2 text-xs text-muted-foreground">Claimed on {new Date(claim.claimedDate).toLocaleDateString()}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">Claimed {new Date(claim.claimedDate).toLocaleDateString()}</p>
                       </div>
                     </div>
 
                     <div className="flex flex-col items-start gap-3 md:items-end">
-                      <span className={`rounded-full px-3 py-1 text-sm font-medium ${getStatusColor(claim.status)}`}>
+                      <span className={`rounded-sm border border-current px-2 py-1 text-sm font-medium ${getStatusColor(claim.status)}`}>
                         {claim.status ? claim.status.charAt(0).toUpperCase() + claim.status.slice(1) : "Pending"}
                       </span>
 
@@ -209,7 +193,7 @@ export function ManageClaims() {
                       </div>
                     </div>
                   </div>
-                </Card>
+                </article>
               ))}
             </div>
 
@@ -244,7 +228,7 @@ export function ManageClaims() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit claim</DialogTitle>
-            <DialogDescription>Update the claimant details and review notes.</DialogDescription>
+            <DialogDescription>Update the claimant's details, note, or status.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -259,12 +243,12 @@ export function ManageClaims() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Claim message</label>
+              <label className="text-sm font-medium text-foreground">Claim note</label>
               <Textarea value={editForm.claimMessage} onChange={(e) => setEditForm((prev) => ({ ...prev, claimMessage: e.target.value }))} rows={3} />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">Admin note</label>
+              <label className="text-sm font-medium text-foreground">Staff note</label>
               <Input value={editForm.adminNotes} onChange={(e) => setEditForm((prev) => ({ ...prev, adminNotes: e.target.value }))} />
             </div>
 

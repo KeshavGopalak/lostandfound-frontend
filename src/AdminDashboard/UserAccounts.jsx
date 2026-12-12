@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { Pencil, Trash2, Users } from "lucide-react";
+import adminFetch from "@/lib/adminFetch";
+import { getBackendUrl } from "@/lib/backendUrl";
 
-const backend = (import.meta.env.VITE_BACKEND ?? import.meta.env.BACKEND ?? "http://localhost:5001").replace(/\/$/, "");
+const backend = getBackendUrl();
 
 async function fetchWithFallback(path, options = {}) {
   const candidates = Array.from(new Set([backend, "http://localhost:5001"])).filter(Boolean);
@@ -14,7 +15,7 @@ async function fetchWithFallback(path, options = {}) {
   let lastError = null;
   for (const baseUrl of candidates) {
     try {
-      const res = await fetch(`${baseUrl}${path}`, options);
+      const res = await adminFetch(`${baseUrl}${path}`, options);
       const text = await res.text();
       let data = null;
       try {
@@ -24,7 +25,7 @@ async function fetchWithFallback(path, options = {}) {
       }
 
       if (!res.ok) {
-        throw new Error((data && data.message) || `Request failed with status ${res.status}`);
+        throw new Error((data && data.message) || `Request failed (${res.status}).`);
       }
       return data;
     } catch (err) {
@@ -32,7 +33,7 @@ async function fetchWithFallback(path, options = {}) {
     }
   }
 
-  throw lastError || new Error("Failed to reach backend");
+  throw lastError || new Error("Couldn't reach the account service.");
 }
 
 function normalizeUsers(data) {
@@ -58,7 +59,7 @@ export default function UserAccounts() {
       const data = await fetchWithFallback("/users/accounts");
       setUsers(normalizeUsers(data));
     } catch (err) {
-      toast({ title: "Failed to load users", description: String(err.message || err) });
+      toast({ title: "Couldn't load accounts", description: String(err.message || err) });
       setUsers([]);
     } finally {
       setLoading(false);
@@ -88,22 +89,22 @@ export default function UserAccounts() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      toast({ title: "User updated", description: "The account was saved successfully." });
+      toast({ title: "Account saved", description: "The details are up to date." });
       setEditingId(null);
       setForm({ username: "", email: "", phone: "", major: "", bio: "" });
       loadUsers();
     } catch (err) {
-      toast({ title: "Update failed", description: String(err.message || err) });
+      toast({ title: "Couldn't save account", description: String(err.message || err) });
     }
   };
 
   const removeUser = async (id) => {
     try {
       await fetchWithFallback(`/users/accounts/${id}`, { method: "DELETE" });
-      toast({ title: "User deleted", description: "That account was removed." });
+      toast({ title: "Account removed", description: "The account is no longer on the list." });
       loadUsers();
     } catch (err) {
-      toast({ title: "Delete failed", description: String(err.message || err) });
+      toast({ title: "Couldn't remove account", description: String(err.message || err) });
     }
   };
 
@@ -119,33 +120,33 @@ export default function UserAccounts() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold text-foreground">User Accounts</h1>
-            <p className="text-muted-foreground">Manage registered members and keep account details up to date.</p>
+            <h1 className="text-4xl font-bold text-foreground">Accounts</h1>
+            <p className="text-muted-foreground">Update a member's details or remove their account.</p>
           </div>
-          <div className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {stats.total} users</span>
+          <div className="border border-border bg-secondary/60 px-3 py-1.5 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-primary" /> {stats.total} accounts</span>
           </div>
         </div>
 
-        <div className="mb-6 grid gap-4 md:grid-cols-2">
-          <Card className="p-4">
+        <div className="account-stats">
+          <div className="account-stat">
             <div className="text-sm text-muted-foreground">Total accounts</div>
             <div className="mt-2 text-3xl font-bold text-foreground">{stats.total}</div>
-          </Card>
-          <Card className="p-4">
-            <div className="text-sm text-muted-foreground">Active emails</div>
+          </div>
+          <div className="account-stat">
+            <div className="text-sm text-muted-foreground">Accounts with email</div>
             <div className="mt-2 text-3xl font-bold text-foreground">{stats.active}</div>
-          </Card>
+          </div>
         </div>
 
         {loading ? (
-          <Card className="p-8 text-center text-muted-foreground">Loading users...</Card>
+          <div className="account-empty">Loading accounts...</div>
         ) : safeUsers.length === 0 ? (
-          <Card className="p-8 text-center text-muted-foreground">No users found.</Card>
+          <div className="account-empty">No accounts to show.</div>
         ) : (
-          <div className="space-y-4">
+          <div className="account-list">
             {safeUsers.map((user) => (
-              <Card key={user._id} className="p-5">
+              <article key={user._id} className="member-row">
                 {editingId === user._id ? (
                   <div className="space-y-4">
                     <div className="grid gap-4 md:grid-cols-2">
@@ -177,18 +178,31 @@ export default function UserAccounts() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div className="space-y-1">
-                      <div className="text-xl font-semibold text-foreground">{user.username || "Unnamed user"}</div>
-                      <div className="text-sm text-muted-foreground">{user.email || "No email"}</div>
-                      <div className="text-sm text-muted-foreground">{user.major || "No major listed"} • {user.phone || "No phone number"}</div>
+                    <div className="flex items-start gap-4">
+                      {user.avatar ? (
+                        <img src={user.avatar} alt="" className="h-12 w-12 rounded-full object-cover" />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-lg font-semibold text-foreground">
+                          {(user.username || user.email || "?").charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <div className="text-xl font-semibold text-foreground">{user.username || "No name set"}</div>
+                        <div className="text-sm text-muted-foreground">{user.email || "No email on file"}</div>
+                        <div className="text-sm text-muted-foreground">{user.major || "No major listed"} · {user.phone || "No phone on file"}</div>
+                        <div className="text-sm text-muted-foreground">{user.bio || "No bio added."}</div>
+                        <div className="text-xs text-muted-foreground">
+                          Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "date not recorded"}
+                        </div>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => startEdit(user)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>
-                      <Button variant="destructive" size="sm" onClick={() => removeUser(user._id)}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>
+                      <Button variant="destructive" size="sm" onClick={() => removeUser(user._id)}><Trash2 className="mr-2 h-4 w-4" />Remove</Button>
                     </div>
                   </div>
                 )}
-              </Card>
+              </article>
             ))}
           </div>
         )}
